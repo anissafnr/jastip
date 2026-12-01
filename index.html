@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jastip by @anissafnr — Boutique Personal Shopper &amp; Event Concierge</title>
+  <meta name="description" content="Katalog resmi dan portal monitoring jasa titip event kecantikan & lifestyle oleh @anissafnr." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner hidden" role="status">
+    <span>Mode Pratinjau Lokal aktif (GAS_URL belum diisi di <code>js/config.js</code>). Semua fitur dapat diuji langsung.</span>
+  </div>
+
+  <!-- PUBLIC SHELL -->
+  <div id="publicShell" class="public-shell">
+    <header class="pub-header">
+      <div class="pub-header-inner">
+        <a href="#katalog" class="brand-lockup" aria-label="Beranda Jastip by @anissafnr">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </span>
+          <span class="brand-script" id="pubBrandName">Jastip by @anissafnr</span>
+        </a>
+        <nav class="pub-nav" aria-label="Navigasi Publik">
+          <a href="#katalog" class="pub-nav-link active" data-pub-route="katalog">Katalog</a>
+          <a href="#keunggulan" class="pub-nav-link">Keunggulan</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnOpenCartTop" aria-label="Daftar Titipan">
+            Titipan <span class="badge-count" id="topCartCount">0</span>
+          </button>
+          <a href="#login" class="btn btn-primary btn-sm">Portal Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="publicMain" class="pub-main"></main>
+
+    <footer class="pub-footer">
+      <div class="pub-footer-inner">
+        <div>
+          <div class="brand-script footer-brand">Jastip by @anissafnr</div>
+          <p class="footer-desc">Layanan titip belanja personal terpercaya untuk event kecantikan, wellness, dan tren lifestyle eksklusif.</p>
+        </div>
+        <div class="footer-actions">
+          <a id="footerWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-hero btn-sm">Chat via WhatsApp</a>
+          <a id="footerIgBtn" href="https://instagram.com/anissafnr" target="_blank" rel="noopener" class="btn btn-light btn-sm">Instagram @anissafnr</a>
+        </div>
+      </div>
+      <div class="pub-footer-bottom">
+        <span>&copy; 2026 Jastip by @anissafnr. Hak cipta dilindungi.</span>
+        <span>Boutique Personal Shopper &amp; Event Concierge</span>
+      </div>
+    </footer>
+
+    <!-- Floating Cart Bar (Mobile & Desktop when items > 0) -->
+    <div id="floatingCartBar" class="floating-cart-bar hidden">
+      <div class="floating-cart-info">
+        <strong id="floatCartCount">0 Barang Dipilih</strong>
+        <span id="floatCartTotal">Rp0</span>
+      </div>
+      <button type="button" class="btn btn-hero btn-sm" id="btnOpenCartFloat">Kirim List via WA</button>
+    </div>
+  </div>
+
+  <!-- LOGIN SHELL -->
+  <div id="loginShell" class="login-shell hidden"></div>
+
+  <!-- ADMIN SHELL (DEEP COCOA SIDEBAR + FLUID WORKSPACE) -->
+  <div id="adminShell" class="admin-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+    <aside id="adminSidebar" class="admin-sidebar" aria-label="Menu Admin">
+      <div class="sidebar-brand">
+        <div class="brand-script sidebar-script">Jastip Admin</div>
+        <div class="sidebar-sub">BY @ANISSAFNR</div>
+      </div>
+      <nav class="sidebar-nav" id="adminSidebarNav"></nav>
+      <div class="sidebar-footer">
+        <button type="button" id="btnAdminLogout" class="btn-logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Keluar Portal</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-workspace">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" id="btnToggleSidebar" class="icon-btn mobile-only" aria-label="Buka Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <select id="globalEventSelect" class="event-pill-select" aria-label="Pilih Event Aktif"></select>
+        </div>
+        <div class="topbar-right">
+          <a href="#katalog" class="btn btn-ghost btn-sm" title="Lihat Katalog Publik">Katalog Publik</a>
+          <button type="button" id="btnSyncNow" class="icon-btn" title="Sinkronkan Data Terbaru" aria-label="Sinkronkan Data">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <div class="admin-profile-pill">
+            <span class="avatar-circle" id="adminAvatar">AA</span>
+            <div class="admin-profile-text">
+              <strong id="adminDisplayName">Admin Anissa</strong>
+              <small id="adminDisplayRole">OWNER</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="adminMain" class="admin-main"></main>
+    </div>
+  </div>
+
+  <!-- MODAL / DRAWER ROOT -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div id="modalCard" class="modal-card"></div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pages-public.js"></script>
+  <script src="js/pages-admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
