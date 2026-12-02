@@ -22,25 +22,25 @@ window.Store = (function () {
     currentAdmin: { email: 'anissa@jastip.id', nama: 'Admin Anissa', role: 'Owner' },
     selectedEventId: 'EVT-JXB26',
     events: [
-      { ID_Event: 'EVT-JXB26', Nama_Event: 'Jakarta X Beauty (JxB) 2026', Lokasi: 'Jakarta Convention Center (JCC) Senayan', Tanggal: '3 – 6 Desember 2026', Status: 'Aktif', Tutup_PO: '2 Des 2026 22:00 WIB', Kuota_Bagasi: 50, Target_Omzet: 60000000 },
-      { ID_Event: 'EVT-SXB26', Nama_Event: 'Surabaya X Beauty (SXB) 2026', Lokasi: 'Grand City Convex, Surabaya', Tanggal: '20 – 23 November 2026', Status: 'Selesai', Tutup_PO: '19 Nov 2026', Kuota_Bagasi: 45, Target_Omzet: 50000000 }
+      { ID_Event: 'EVT-JXB26', Nama_Event: 'Jakarta X Beauty (JxB) 2026', Lokasi: 'Jakarta Convention Center (JCC) Senayan', Tanggal: '3 – 6 Desember 2026', Status: 'Aktif', Tutup_PO: '2 Des 2026 22:00 WIB', Kuota_Bagasi: 50, Target_Omzet: 60000000, Created_At: '2026-12-01T10:00:00Z' },
+      { ID_Event: 'EVT-SXB26', Nama_Event: 'Surabaya X Beauty (SXB) 2026', Lokasi: 'Grand City Convex, Surabaya', Tanggal: '20 – 23 November 2026', Status: 'Selesai', Tutup_PO: '19 Nov 2026', Kuota_Bagasi: 45, Target_Omzet: 50000000, Created_At: '2026-11-01T10:00:00Z' }
     ],
     items: [
-      { ID_Item: 'ITM-001', ID_Event: 'EVT-JXB26', Kode: 'JXB-001', Nama: 'Somethinc Calm Down Skinpair Barrier Serum 50ml', Kategori: 'Skincare', Harga_Satuan: 120000, Berat_gram: 120, Tipe_AddOn: 'Flash Sale', Status: 'Available', URL_Gambar: '', Keterangan: 'Booth Hall A #42' },
-      { ID_Item: 'ITM-002', ID_Event: 'EVT-JXB26', Kode: 'JXB-002', Nama: 'Bundling Best Seller Parfum 30ml', Kategori: 'Fragrance', Harga_Satuan: 85000, Berat_gram: 250, Tipe_AddOn: 'Bundling', Status: 'Available', URL_Gambar: '', Keterangan: 'Varian 30ml Bundling' },
-      { ID_Item: 'ITM-003', ID_Event: 'EVT-JXB26', Kode: 'JXB-003', Nama: 'Mother of Pearl (MOP) Microblur Translucent Powder', Kategori: 'Makeup', Harga_Satuan: 140000, Berat_gram: 90, Tipe_AddOn: '', Status: 'Available', URL_Gambar: '', Keterangan: 'Shade Translucent' },
-      { ID_Item: 'ITM-004', ID_Event: 'EVT-JXB26', Kode: 'JXB-004', Nama: 'Studio Tropik DreamSetter Glowy Setting Spray 130ml', Kategori: 'Makeup', Harga_Satuan: 145000, Berat_gram: 450, Tipe_AddOn: '', Status: 'Available', URL_Gambar: '', Keterangan: 'Botol kaca berat >400gr' },
-      { ID_Item: 'ITM-005', ID_Event: 'EVT-JXB26', Kode: 'JXB-005', Nama: 'ESQA Flawless Liquid Concealer - Custard', Kategori: 'Makeup', Harga_Satuan: 95000, Berat_gram: 80, Tipe_AddOn: 'Flash Sale', Status: 'Available', URL_Gambar: '', Keterangan: 'Shade Best Seller' },
-      { ID_Item: 'ITM-006', ID_Event: 'EVT-JXB26', Kode: 'JXB-006', Nama: 'Rare Beauty Soft Pinch Liquid Blush - Hope', Kategori: 'Exclusive', Harga_Satuan: 410000, Berat_gram: 110, Tipe_AddOn: '', Status: 'Tidak Available', URL_Gambar: '', Keterangan: 'Sold Out di Venue' }
+      { ID_Item: 'ITM-006', ID_Event: 'EVT-JXB26', Kode: 'JXB-006', Nama: 'Rare Beauty Soft Pinch Liquid Blush - Hope', Kategori: 'Exclusive', Harga_Satuan: 410000, Berat_gram: 110, Tipe_AddOn: '', Status: 'Tidak Available', URL_Gambar: '', Keterangan: 'Sold Out di Venue. Jika restock hari terakhir akan diinfokan di grup WA jastiper.', Created_At: '2026-12-01T09:06:00Z' },
+      { ID_Item: 'ITM-005', ID_Event: 'EVT-JXB26', Kode: 'JXB-005', Nama: 'ESQA Flawless Liquid Concealer - Custard', Kategori: 'Makeup', Harga_Satuan: 95000, Berat_gram: 80, Tipe_AddOn: 'Flash Sale', Status: 'Available', URL_Gambar: '', Keterangan: 'Shade Best Seller Custard, full coverage lembut untuk under-eye dan spot concealing.', Created_At: '2026-12-01T09:05:00Z' },
+      { ID_Item: 'ITM-004', ID_Event: 'EVT-JXB26', Kode: 'JXB-004', Nama: 'Studio Tropik DreamSetter Glowy Setting Spray 130ml', Kategori: 'Makeup', Harga_Satuan: 145000, Berat_gram: 450, Tipe_AddOn: '', Status: 'Available', URL_Gambar: '', Keterangan: 'Botol kaca berat >400gr dengan proteksi bubblewrap ekstra 4 lapis.', Created_At: '2026-12-01T09:04:00Z' },
+      { ID_Item: 'ITM-003', ID_Event: 'EVT-JXB26', Kode: 'JXB-003', Nama: 'Mother of Pearl (MOP) Microblur Translucent Powder', Kategori: 'Makeup', Harga_Satuan: 140000, Berat_gram: 90, Tipe_AddOn: '', Status: 'Available', URL_Gambar: '', Keterangan: 'Shade Translucent — bebas flashback dan sangat halus untuk kulit berminyak.', Created_At: '2026-12-01T09:03:00Z' },
+      { ID_Item: 'ITM-002', ID_Event: 'EVT-JXB26', Kode: 'JXB-002', Nama: 'Bundling Best Seller Parfum 30ml', Kategori: 'Fragrance', Harga_Satuan: 85000, Berat_gram: 250, Tipe_AddOn: 'Bundling', Status: 'Available', URL_Gambar: '', Keterangan: 'Varian 30ml Bundling', Created_At: '2026-12-01T09:02:00Z' },
+      { ID_Item: 'ITM-001', ID_Event: 'EVT-JXB26', Kode: 'JXB-001', Nama: 'Somethinc Calm Down Skinpair Barrier Serum 50ml', Kategori: 'Skincare', Harga_Satuan: 120000, Berat_gram: 120, Tipe_AddOn: 'Flash Sale', Status: 'Available', URL_Gambar: '', Keterangan: 'Booth Hall A #42. Serum penenang kulit sensitif & kemerahan dengan formula barrier repair harian.', Created_At: '2026-12-01T09:01:00Z' }
     ],
     members: [
-      { ID_Member: 'MBR-001', Nama: 'Clarissa Aurelia', No_WhatsApp: '081288997711', Instagram: '@clarissaa', Alamat: 'Apartemen Senopati Suites Tower 2, Kebayoran Baru, Jakarta Selatan', Catatan: 'Prefer Paxel Sameday', Status_Aktif: 'Aktif' },
-      { ID_Member: 'MBR-002', Nama: 'Nadira Putri', No_WhatsApp: '081322119080', Instagram: '@nadiraptr', Alamat: 'Jl. Dharmawangsa No. 18, Surabaya', Catatan: 'Ambil COD Booth Hall B-12', Status_Aktif: 'Aktif' },
-      { ID_Member: 'MBR-003', Nama: 'Fathia Amanda', No_WhatsApp: '081145678910', Instagram: '@fathia.mnd', Alamat: 'Jl. Hegarmanah No. 42, Cidadap, Bandung', Catatan: 'Minta bubblewrap ekstra', Status_Aktif: 'Aktif' }
+      { ID_Member: 'MBR-003', Nama: 'Fathia Amanda', No_WhatsApp: '081145678910', Instagram: '@fathia.mnd', Alamat: 'Jl. Hegarmanah No. 42, Cidadap, Bandung', Catatan: 'Minta bubblewrap ekstra', Status_Aktif: 'Aktif', Created_At: '2026-12-01T08:03:00Z' },
+      { ID_Member: 'MBR-002', Nama: 'Nadira Putri', No_WhatsApp: '081322119080', Instagram: '@nadiraptr', Alamat: 'Jl. Dharmawangsa No. 18, Surabaya', Catatan: 'Ambil COD Booth Hall B-12', Status_Aktif: 'Aktif', Created_At: '2026-12-01T08:02:00Z' },
+      { ID_Member: 'MBR-001', Nama: 'Clarissa Aurelia', No_WhatsApp: '081288997711', Instagram: '@clarissaa', Alamat: 'Apartemen Senopati Suites Tower 2, Kebayoran Baru, Jakarta Selatan', Catatan: 'Prefer Paxel Sameday', Status_Aktif: 'Aktif', Created_At: '2026-12-01T08:01:00Z' }
     ],
     orders: [
-      { ID_Order: 'ORD-JXB-001', ID_Event: 'EVT-JXB26', ID_Member: 'MBR-001', Total_Harga: 205000, Total_Fee: 30000, Total_Bayar: 235000, Status_Bayar: 'Lunas', Tgl_Bayar: '2026-12-01 14:30', Link_Bukti: '', Metode_Kirim: 'Ekspedisi', Ekspedisi: 'Paxel Sameday', No_Resi: 'PXL-99281047-ID', Status_Kirim: 'Dikirim', Catatan: 'Minta sample sachet', Created_At: '2026-12-01T07:00:00Z' },
-      { ID_Order: 'ORD-JXB-002', ID_Event: 'EVT-JXB26', ID_Member: 'MBR-002', Total_Harga: 290000, Total_Fee: 30000, Total_Bayar: 320000, Status_Bayar: 'Belum', Tgl_Bayar: '', Link_Bukti: '', Metode_Kirim: 'COD', Ekspedisi: '', No_Resi: '', Status_Kirim: 'Belum dikirim', Catatan: 'COD Booth Hall B-12', Created_At: '2026-12-01T08:15:00Z' }
+      { ID_Order: 'ORD-JXB-002', ID_Event: 'EVT-JXB26', ID_Member: 'MBR-002', Total_Harga: 290000, Total_Fee: 30000, Total_Bayar: 320000, Status_Bayar: 'Belum', Tgl_Bayar: '', Link_Bukti: '', Metode_Kirim: 'COD', Ekspedisi: '', No_Resi: '', Status_Kirim: 'Belum dikirim', Catatan: 'COD Booth Hall B-12', Created_At: '2026-12-01T08:15:00Z', QR_Code_URL: '' },
+      { ID_Order: 'ORD-JXB-001', ID_Event: 'EVT-JXB26', ID_Member: 'MBR-001', Total_Harga: 205000, Total_Fee: 30000, Total_Bayar: 235000, Status_Bayar: 'Lunas', Tgl_Bayar: '2026-12-01 14:30', Link_Bukti: '', Metode_Kirim: 'Ekspedisi', Ekspedisi: 'Paxel Sameday', No_Resi: 'PXL-99281047-ID', Status_Kirim: 'Dikirim', Catatan: 'Minta sample sachet', Created_At: '2026-12-01T07:00:00Z', QR_Code_URL: '' }
     ],
     orderItems: [
       { ID_OrderItem: 'OI-001', ID_Order: 'ORD-JXB-001', ID_Item: 'ITM-002', Nama_Snapshot: 'Bundling Best Seller Parfum 30ml', Qty: 1, Harga_Satuan: 85000, Fee_Hitung: 13000, Fee_Final: 13000, Fee_Diskon: 'Tidak', Subtotal: 98000, AddOn_Snapshot: 'Bundling', Berat_Snapshot: 250 },
@@ -65,6 +65,7 @@ window.Store = (function () {
       Alamat: 'Jakarta Selatan, DKI Jakarta',
       Rekening_Info: '• Mandiri 1570006773957 a.n. Anissa Fajaryana\n• BSI 7189479168 a.n. Anissa Fajaryana\n• GoPay / ShopeePay 081293848450\n• QRIS: Jastip by @anissafnr',
       QRIS_URL: '',
+      Favicon_URL: '',
       Teks_Sambutan: 'Hai sis! 💗 Berikut rekap pesanan jastipnya yaa 😊',
       Teks_Penutup: 'Kalau sudah transfer, boleh kirim bukti pembayarannya ya, sis. ♡ Terima kasih sudah jastip lewat aku! ✨ Happy Shopping!',
       Template_WA: DEFAULT_TEMPLATE_WA
@@ -85,15 +86,11 @@ window.Store = (function () {
   }
 
   function persistLocal() {
-    try {
-      localStorage.setItem(window.APP_CONFIG.CACHE_KEYS.ADMIN, JSON.stringify(window.appState));
-    } catch (e) {}
+    try { localStorage.setItem(window.APP_CONFIG.CACHE_KEYS.ADMIN, JSON.stringify(window.appState)); } catch (e) {}
   }
 
-  // Public Wishlist Cart (Optimistic LocalStorage)
   function getCart() {
-    try { return JSON.parse(localStorage.getItem(window.APP_CONFIG.CACHE_KEYS.CART) || '[]'); }
-    catch { return []; }
+    try { return JSON.parse(localStorage.getItem(window.APP_CONFIG.CACHE_KEYS.CART) || '[]'); } catch { return []; }
   }
   function saveCart(cart) {
     localStorage.setItem(window.APP_CONFIG.CACHE_KEYS.CART, JSON.stringify(cart));
@@ -116,7 +113,6 @@ window.Store = (function () {
   }
   function clearCart() { saveCart([]); }
 
-  // Mirror of server fee engine (PRD 5.5)
   function computeUnitFee(hargaSatuan, beratGram, tipeAddOn) {
     const harga = Math.max(0, Number(hargaSatuan) || 0);
     const berat = Math.max(0, Number(beratGram) || 0);
@@ -152,7 +148,6 @@ window.Store = (function () {
         addOnFee += Number(a.Nilai) || 0;
       }
     });
-
     return { baseFee, addOnFee, totalUnitFee: baseFee + addOnFee };
   }
 
@@ -169,9 +164,7 @@ window.Store = (function () {
     const daftar = items.map((it, idx) => {
       const lineHarga = (Number(it.Harga_Satuan) || 0) * (Number(it.Qty) || 1);
       let row = `${idx + 1}. ${it.Nama_Snapshot} (${it.Qty}x)\nHarga: Rp${fmt(lineHarga)} | Fee: Rp${fmt(it.Fee_Final)} | Subtotal: *Rp${fmt(it.Subtotal)}*`;
-      if (it.Fee_Diskon === 'Ya') {
-        row += `\n_Fee jastip diskon dari Rp${fmt(it.Fee_Hitung)}_`;
-      }
+      if (it.Fee_Diskon === 'Ya') row += `\n_Fee jastip diskon dari Rp${fmt(it.Fee_Hitung)}_`;
       return row;
     }).join('\n\n');
 
@@ -211,10 +204,8 @@ window.Store = (function () {
   }
 
   return {
-    DEFAULT_TEMPLATE_WA,
-    persistLocal,
+    DEFAULT_TEMPLATE_WA, persistLocal,
     getCart, addToCart, updateCartQty, clearCart,
-    computeUnitFee, renderWhatsAppInvoice,
-    refreshPublic, refreshAdmin
+    computeUnitFee, renderWhatsAppInvoice, refreshPublic, refreshAdmin
   };
 })();

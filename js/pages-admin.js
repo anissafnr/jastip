@@ -1,18 +1,19 @@
 // ============================================================================
-// ADMIN PORTAL PAGES — ZERO-LATENCY SPA + OPTIMISTIC UI
+// ADMIN PORTAL PAGES (v2.0) — PAGINATION & DESC ON ALL TABLES + PNG & QR INVOICE
 // ============================================================================
 window.AdminPages = (function () {
   let chartRefs = [];
-  function destroyCharts() { chartRefs.forEach(c => { try { c.destroy(); } catch (e) {} }); chartRefs = []; }
+  const pgState = { dash: 1, events: 1, catalog: 1, excel: 1, members: 1, orders: 1, payments: 1, shipping: 1, admins: 1 };
 
+  function destroyCharts() { chartRefs.forEach(c => { try { c.destroy(); } catch (e) {} }); chartRefs = []; }
   function currentEventId() { return window.appState.selectedEventId || (window.appState.events[0] && window.appState.events[0].ID_Event) || ''; }
-  function eventOrders() { const eid = currentEventId(); return window.appState.orders.filter(o => !eid || o.ID_Event === eid); }
-  function eventItems() { const eid = currentEventId(); return window.appState.items.filter(i => !eid || i.ID_Event === eid); }
+  function eventOrders() { const eid = currentEventId(); return window.UI.sortDesc(window.appState.orders.filter(o => !eid || o.ID_Event === eid)); }
+  function eventItems() { const eid = currentEventId(); return window.UI.sortDesc(window.appState.items.filter(i => !eid || i.ID_Event === eid)); }
   function memberById(id) { return window.appState.members.find(m => m.ID_Member === id) || { Nama: '-', Instagram: '', No_WhatsApp: '', Alamat: '' }; }
   function eventById(id) { return window.appState.events.find(e => e.ID_Event === id) || { Nama_Event: '-' }; }
 
   // ==========================================================================
-  // 1. DASHBOARD OPERASIONAL
+  // 1. DASHBOARD OPERASIONAL (PAGINATION + DESC)
   // ==========================================================================
   function renderDashboard() {
     destroyCharts();
@@ -76,7 +77,7 @@ window.AdminPages = (function () {
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <h3 class="h-serif" style="font-size:18px;">Tabel Pesanan Terbaru</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="dashOrderSearch" class="input" style="min-height:36px;width:220px;" placeholder="Cari member / ID..." />
+            <input id="dashOrderSearch" class="input" style="min-height:36px;width:210px;" placeholder="Cari member / ID..." />
             <select id="dashPayFilter" class="select" style="min-height:36px;width:auto;">
               <option value="Semua">Bayar: Semua</option><option value="Lunas">Lunas</option><option value="Belum">Belum</option>
             </select>
@@ -86,10 +87,10 @@ window.AdminPages = (function () {
           </div>
         </div>
         <div class="table-wrap" id="dashOrdersTable"></div>
+        <div id="dashOrdersPg"></div>
       </div>
     `;
 
-    // Render Charts
     if (window.Chart) {
       const evLabels = window.appState.events.map(e => e.Nama_Event.slice(0, 18));
       const evOmzet = window.appState.events.map(e => window.appState.orders.filter(o => o.ID_Event === e.ID_Event).reduce((s, o) => s + Number(o.Total_Harga || 0), 0));
@@ -97,22 +98,16 @@ window.AdminPages = (function () {
 
       chartRefs.push(new Chart(document.getElementById('chartEventOmzet'), {
         type: 'bar',
-        data: {
-          labels: evLabels,
-          datasets: [
-            { label: 'Omzet Barang', data: evOmzet, backgroundColor: '#D9A98B', borderRadius: 8 },
-            { label: 'Keuntungan Fee', data: evFee, backgroundColor: '#8A5232', borderRadius: 8 }
-          ]
-        },
+        data: { labels: evLabels, datasets: [
+          { label: 'Omzet Barang', data: evOmzet, backgroundColor: '#D9A98B', borderRadius: 8 },
+          { label: 'Keuntungan Fee', data: evFee, backgroundColor: '#8A5232', borderRadius: 8 }
+        ] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       }));
 
       chartRefs.push(new Chart(document.getElementById('chartPayStatus'), {
         type: 'doughnut',
-        data: {
-          labels: ['Lunas', 'Belum Lunas'],
-          datasets: [{ data: [orders.length - belum.length, belum.length], backgroundColor: ['#2F6B3A', '#D9A98B'], borderWidth: 0 }]
-        },
+        data: { labels: ['Lunas', 'Belum Lunas'], datasets: [{ data: [orders.length - belum.length, belum.length], backgroundColor: ['#2F6B3A', '#D9A98B'], borderWidth: 0 }] },
         options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
       }));
     }
@@ -128,11 +123,14 @@ window.AdminPages = (function () {
         if (q && !(o.ID_Order.toLowerCase().includes(q) || m.Nama.toLowerCase().includes(q))) return false;
         return true;
       });
+      const paged = window.UI.paginate(filtered, pgState.dash, 8);
+      pgState.dash = paged.page;
+
       document.getElementById('dashOrdersTable').innerHTML = `
         <table class="table">
           <thead><tr><th>ID Pesanan</th><th>Member</th><th>Barang</th><th>Fee</th><th>Total Bayar</th><th>Bayar</th><th>Kirim</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${filtered.length ? filtered.map(o => {
+            ${paged.items.length ? paged.items.map(o => {
               const m = memberById(o.ID_Member);
               return `<tr>
                 <td><strong>${window.UI.esc(o.ID_Order)}</strong></td>
@@ -148,11 +146,14 @@ window.AdminPages = (function () {
           </tbody>
         </table>
       `;
+      const pgBox = document.getElementById('dashOrdersPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'pesanan', 'dash');
+      window.UI.bindPagination(pgBox, p => { pgState.dash = p; drawTable(); });
     }
     drawTable();
-    document.getElementById('dashOrderSearch').oninput = window.UI.debounce(drawTable, 150);
-    document.getElementById('dashPayFilter').onchange = drawTable;
-    document.getElementById('dashShipFilter').onchange = drawTable;
+    document.getElementById('dashOrderSearch').oninput = window.UI.debounce(() => { pgState.dash = 1; drawTable(); }, 150);
+    document.getElementById('dashPayFilter').onchange = () => { pgState.dash = 1; drawTable(); };
+    document.getElementById('dashShipFilter').onchange = () => { pgState.dash = 1; drawTable(); };
 
     document.getElementById('btnExportDashExcel').onclick = () => {
       if (!window.XLSX) return window.UI.toast('Library Excel sedang dimuat...', 'warn');
@@ -170,16 +171,19 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 2. KELOLA EVENT / TRIP
+  // 2. KELOLA EVENT / TRIP (PAGINATION + DESC)
   // ==========================================================================
   function renderEvents() {
     const main = document.getElementById('adminMain');
-    const events = window.appState.events;
+    const events = window.UI.sortDesc(window.appState.events);
+    const paged = window.UI.paginate(events, pgState.events, 8);
+    pgState.events = paged.page;
+
     main.innerHTML = `
       <div class="page-head">
         <div>
           <h1 class="h-serif">Manajemen Event / Trip</h1>
-          <p>Kelola jadwal event jastip. Satu event berstatus <strong>Aktif</strong> tampil sebagai katalog utama publik.</p>
+          <p>Kelola jadwal event jastip (diurutkan terbaru). Satu event berstatus <strong>Aktif</strong> tampil di katalog publik.</p>
         </div>
         <button type="button" class="btn btn-hero btn-sm" id="btnAddEvent">+ Tambah Event Baru</button>
       </div>
@@ -188,7 +192,7 @@ window.AdminPages = (function () {
           <table class="table">
             <thead><tr><th>Event</th><th>Lokasi</th><th>Tanggal &amp; Tutup PO</th><th>Status</th><th>Barang</th><th>Omzet</th><th>Aksi</th></tr></thead>
             <tbody>
-              ${events.map(ev => {
+              ${paged.items.map(ev => {
                 const cnt = window.appState.items.filter(i => i.ID_Event === ev.ID_Event).length;
                 const omz = window.appState.orders.filter(o => o.ID_Event === ev.ID_Event).reduce((s, o) => s + Number(o.Total_Harga || 0), 0);
                 return `<tr>
@@ -204,10 +208,15 @@ window.AdminPages = (function () {
             </tbody>
           </table>
         </div>
+        <div id="eventsPg"></div>
       </div>
     `;
+    const pgBox = document.getElementById('eventsPg');
+    pgBox.innerHTML = window.UI.paginationHtml(paged, 'event', 'events');
+    window.UI.bindPagination(pgBox, p => { pgState.events = p; renderEvents(); });
+
     document.getElementById('btnAddEvent').onclick = () => openEventModal(null);
-    main.querySelectorAll('.btn-edit-ev').forEach(b => b.onclick = () => openEventModal(events.find(e => e.ID_Event === b.dataset.id)));
+    main.querySelectorAll('.btn-edit-ev').forEach(b => b.onclick = () => openEventModal(window.appState.events.find(e => e.ID_Event === b.dataset.id)));
   }
 
   function openEventModal(ev) {
@@ -237,9 +246,11 @@ window.AdminPages = (function () {
     document.getElementById('btnSaveEvent').onclick = async () => {
       const fd = Object.fromEntries(new FormData(document.getElementById('eventForm')));
       if (!fd.Nama_Event.trim()) return window.UI.toast('Nama Event wajib diisi', 'err');
-      const payload = Object.assign({}, d, fd, { ID_Event: d.ID_Event || ('EVT-' + Date.now().toString().slice(-5)) });
+      const payload = Object.assign({}, d, fd, {
+        ID_Event: d.ID_Event || ('EVT-' + Date.now().toString().slice(-5)),
+        Created_At: d.Created_At || new Date().toISOString()
+      });
 
-      // Optimistic UI update (0ms)
       if (payload.Status === 'Aktif') window.appState.events.forEach(x => { if (x.ID_Event !== payload.ID_Event && x.Status === 'Aktif') x.Status = 'Selesai'; });
       const idx = window.appState.events.findIndex(x => x.ID_Event === payload.ID_Event);
       if (idx >= 0) window.appState.events[idx] = payload;
@@ -247,16 +258,15 @@ window.AdminPages = (function () {
       window.Store.persistLocal();
       window.UI.closeModal();
       window.App.syncTopEventDropdown();
+      pgState.events = 1;
       renderEvents();
       window.UI.toast('Event disimpan');
-
-      // Background sync
       window.API.post('saveEvent', payload).catch(err => window.UI.toast('Gagal sync server: ' + err.message, 'err'));
     };
   }
 
   // ==========================================================================
-  // 3. KELOLA KATALOG BARANG (OPTIMISTIC TOGGLE + BATCH + IMAGE UPLOAD)
+  // 3. KELOLA KATALOG BARANG (PAGINATION + DESC + OPTIMISTIC TOGGLE)
   // ==========================================================================
   let selectedItemIds = new Set();
 
@@ -294,6 +304,7 @@ window.AdminPages = (function () {
           </select>
         </div>
         <div class="table-wrap" id="catAdminTable"></div>
+        <div id="catAdminPg"></div>
       </div>
     `;
 
@@ -305,6 +316,9 @@ window.AdminPages = (function () {
         if (q && !(i.Nama.toLowerCase().includes(q) || String(i.Kode).toLowerCase().includes(q) || String(i.Kategori).toLowerCase().includes(q))) return false;
         return true;
       });
+      const paged = window.UI.paginate(list, pgState.catalog, 10);
+      pgState.catalog = paged.page;
+
       document.getElementById('catAdminTable').innerHTML = `
         <table class="table">
           <thead><tr>
@@ -312,7 +326,7 @@ window.AdminPages = (function () {
             <th>Produk</th><th>Kategori</th><th>Harga Barang</th><th>Est. Fee</th><th>Berat &amp; Add-on</th><th>Available</th><th>Aksi</th>
           </tr></thead>
           <tbody>
-            ${list.length ? list.map(i => {
+            ${paged.items.length ? paged.items.map(i => {
               const fee = window.Store.computeUnitFee(i.Harga_Satuan, i.Berat_gram, i.Tipe_AddOn);
               return `<tr>
                 <td><input type="checkbox" class="chk-item" data-id="${i.ID_Item}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
@@ -338,8 +352,10 @@ window.AdminPages = (function () {
           </tbody>
         </table>
       `;
+      const pgBox = document.getElementById('catAdminPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'barang', 'catAdmin');
+      window.UI.bindPagination(pgBox, p => { pgState.catalog = p; drawTable(); });
 
-      // Optimistic inline toggle (0ms!)
       document.querySelectorAll('.toggle-avail').forEach(sw => {
         sw.onchange = () => {
           const item = window.appState.items.find(x => x.ID_Item === sw.dataset.id);
@@ -357,14 +373,11 @@ window.AdminPages = (function () {
 
       document.querySelectorAll('.btn-edit-item').forEach(b => b.onclick = () => openItemModal(window.appState.items.find(x => x.ID_Item === b.dataset.id)));
       document.querySelectorAll('.chk-item').forEach(cb => {
-        cb.onchange = () => {
-          cb.checked ? selectedItemIds.add(cb.dataset.id) : selectedItemIds.delete(cb.dataset.id);
-          updateBulkBar();
-        };
+        cb.onchange = () => { cb.checked ? selectedItemIds.add(cb.dataset.id) : selectedItemIds.delete(cb.dataset.id); updateBulkBar(); };
       });
       const chkAll = document.getElementById('chkAllItems');
       if (chkAll) chkAll.onchange = () => {
-        list.forEach(i => chkAll.checked ? selectedItemIds.add(i.ID_Item) : selectedItemIds.delete(i.ID_Item));
+        paged.items.forEach(i => chkAll.checked ? selectedItemIds.add(i.ID_Item) : selectedItemIds.delete(i.ID_Item));
         drawTable(); updateBulkBar();
       };
     }
@@ -376,10 +389,9 @@ window.AdminPages = (function () {
     }
 
     drawTable();
-    document.getElementById('catAdminSearch').oninput = window.UI.debounce(drawTable, 150);
-    document.getElementById('catAdminStatus').onchange = drawTable;
+    document.getElementById('catAdminSearch').oninput = window.UI.debounce(() => { pgState.catalog = 1; drawTable(); }, 150);
+    document.getElementById('catAdminStatus').onchange = () => { pgState.catalog = 1; drawTable(); };
     document.getElementById('btnAddItem').onclick = () => openItemModal(null);
-
     document.getElementById('btnBulkAvail').onclick = () => batchUpdateItems('Available');
     document.getElementById('btnBulkOff').onclick = () => batchUpdateItems('Tidak Available');
     document.getElementById('btnBulkDel').onclick = async () => {
@@ -439,9 +451,9 @@ window.AdminPages = (function () {
             <input name="URL_Gambar" id="inUrlGambar" class="input" style="flex:1;" value="${window.UI.esc(d.URL_Gambar)}" placeholder="https://..." />
             <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Foto<input type="file" id="inFileGambar" accept="image/*" hidden /></label>
           </div>
-          <div class="field-hint" id="imgUploadHint">Gambar otomatis dikompres &lt;1MB sebelum diunggah ke folder Katalog_Gambar.</div>
+          <div class="field-hint" id="imgUploadHint">Gambar otomatis dikompres &lt;1MB. Rasio non-1:1 tampil utuh tanpa tercrop di katalog publik.</div>
         </div>
-        <div class="form-full"><label class="field-label">Keterangan</label><input name="Keterangan" class="input" value="${window.UI.esc(d.Keterangan)}" placeholder="Varian, shade, atau lokasi booth" /></div>
+        <div class="form-full"><label class="field-label">Keterangan</label><textarea name="Keterangan" class="textarea" style="min-height:76px;" placeholder="Varian, shade, atau lokasi booth">${window.UI.esc(d.Keterangan)}</textarea></div>
       </form>`,
       `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
        <button type="button" class="btn btn-hero btn-sm" id="btnSaveItem">Simpan Barang</button>`
@@ -469,9 +481,7 @@ window.AdminPages = (function () {
           document.getElementById('inUrlGambar').value = res.data.url;
           hint.textContent = 'Berhasil diunggah ke Google Drive!';
         }
-      } catch (err) {
-        hint.textContent = 'Gagal unggah: ' + err.message;
-      }
+      } catch (err) { hint.textContent = 'Gagal unggah: ' + err.message; }
     };
 
     document.getElementById('btnSaveItem').onclick = () => {
@@ -481,13 +491,15 @@ window.AdminPages = (function () {
         ID_Item: d.ID_Item || ('ITM-' + Date.now().toString().slice(-6)),
         ID_Event: d.ID_Event || currentEventId(),
         Harga_Satuan: Number(fd.Harga_Satuan) || 0,
-        Berat_gram: Number(fd.Berat_gram) || 0
+        Berat_gram: Number(fd.Berat_gram) || 0,
+        Created_At: d.Created_At || new Date().toISOString()
       });
       const idx = window.appState.items.findIndex(x => x.ID_Item === payload.ID_Item);
       if (idx >= 0) window.appState.items[idx] = payload;
       else window.appState.items.unshift(payload);
       window.Store.persistLocal();
       window.UI.closeModal();
+      pgState.catalog = 1;
       renderCatalogAdmin();
       window.UI.toast('Barang katalog disimpan');
       window.API.post('saveItem', payload).catch(err => window.UI.toast('Gagal sync server: ' + err.message, 'err'));
@@ -495,7 +507,7 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 4. IMPOR EXCEL KATALOG (LAMPIRAN A — SHEETJS VALIDATION + BATCH UPSERT)
+  // 4. IMPOR EXCEL KATALOG (PAGINATION PADA PRATINJAU)
   // ==========================================================================
   function renderImportExcel() {
     const main = document.getElementById('adminMain');
@@ -522,7 +534,6 @@ window.AdminPages = (function () {
           <label class="btn btn-hero btn-sm" style="cursor:pointer;">Pilih File Excel<input type="file" id="inExcelFile" accept=".xlsx,.xls,.csv" hidden /></label>
         </div>
       </div>
-
       <div id="excelPreviewBox" class="card hidden"></div>
     `;
 
@@ -538,6 +549,74 @@ window.AdminPages = (function () {
       XLSX.writeFile(wb, 'Template_Katalog_Jastip_anissafnr.xlsx');
       window.UI.toast('Template Excel diunduh');
     };
+
+    function drawExcelPreview() {
+      const validList = parsedRows.filter(r => r.valid);
+      const invalidList = parsedRows.filter(r => !r.valid);
+      const paged = window.UI.paginate(parsedRows, pgState.excel, 10);
+      pgState.excel = paged.page;
+
+      const box = document.getElementById('excelPreviewBox');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <strong>Pratinjau Impor: ${parsedRows.length} Baris</strong>
+            <span class="badge badge-ok" style="margin-left:8px;">${validList.length} Valid</span>
+            ${invalidList.length ? `<span class="badge badge-err" style="margin-left:4px;">${invalidList.length} Error</span>` : ''}
+          </div>
+          <button type="button" class="btn btn-hero btn-sm" id="btnRunImportExcel" ${validList.length ? '' : 'disabled'}>
+            Impor ${validList.length} Barang Valid Sekarang
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Baris</th><th>Status</th><th>Kode</th><th>Nama Barang</th><th>Harga</th><th>Add-on</th><th>Catatan Validasi</th></tr></thead>
+            <tbody>
+              ${paged.items.map(r => `<tr>
+                <td>#${r.rowNum}</td>
+                <td>${r.valid ? '<span class="badge badge-ok">Valid</span>' : '<span class="badge badge-err">Error</span>'}</td>
+                <td>${window.UI.esc(r.Kode)}</td>
+                <td>${window.UI.esc(r.Nama)}</td>
+                <td class="tabular">${window.UI.rp(r.Harga_Satuan)}</td>
+                <td>${window.UI.esc(r.Tipe_AddOn || '-')}</td>
+                <td style="color:${r.valid ? 'var(--st-ok-tx)' : 'var(--st-err-tx)'};">${r.valid ? 'Siap disimpan' : window.UI.esc(r.reason)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div id="excelPg"></div>
+      `;
+      const pgBox = document.getElementById('excelPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'baris', 'excel');
+      window.UI.bindPagination(pgBox, p => { pgState.excel = p; drawExcelPreview(); });
+
+      document.getElementById('btnRunImportExcel').onclick = async () => {
+        const btn = document.getElementById('btnRunImportExcel');
+        btn.disabled = true; btn.textContent = 'Menyimpan batch...';
+        const eid = currentEventId();
+        try {
+          if (window.API.isDemoMode()) {
+            const now = Date.now();
+            validList.forEach((v, idx) => {
+              const ex = window.appState.items.findIndex(x => x.ID_Event === eid && x.Kode === v.Kode);
+              const rec = Object.assign({ ID_Item: ex >= 0 ? window.appState.items[ex].ID_Item : ('ITM-' + Math.random().toString(36).slice(2, 8)), ID_Event: eid, Created_At: new Date(now + idx).toISOString() }, v);
+              if (ex >= 0) window.appState.items[ex] = rec; else window.appState.items.unshift(rec);
+            });
+            window.Store.persistLocal();
+            window.UI.toast(`Berhasil impor ${validList.length} barang (Mode Lokal)`);
+          } else {
+            const res = await window.API.post('importItemsBatch', { ID_Event: eid, items: validList });
+            if (res.data && res.data.items) { window.appState.items = res.data.items; window.Store.persistLocal(); }
+            window.UI.toast(res.message);
+          }
+          window.location.hash = '#katalog-admin';
+        } catch (err) {
+          window.UI.toast('Impor gagal: ' + err.message, 'err');
+          btn.disabled = false; btn.textContent = `Impor ${validList.length} Barang Valid Sekarang`;
+        }
+      };
+    }
 
     document.getElementById('inExcelFile').onchange = (e) => {
       const file = e.target.files[0];
@@ -556,78 +635,21 @@ window.AdminPages = (function () {
           const Status = String(r['Status'] || 'Available').trim();
           const URL_Gambar = String(r['Link Gambar'] || r['URL_Gambar'] || '').trim();
           const Keterangan = String(r['Keterangan'] || '').trim();
-
           const errors = [];
           if (!Kode) errors.push('Kode kosong');
           if (!Nama) errors.push('Nama Barang kosong');
           if (!Harga_Satuan || Harga_Satuan <= 0) errors.push('Harga Satuan tidak valid');
           return { rowNum: i + 2, Kode, Nama, Kategori, Harga_Satuan, Berat_gram, Tipe_AddOn, Status, URL_Gambar, Keterangan, valid: errors.length === 0, reason: errors.join(', ') };
         });
-
-        const validList = parsedRows.filter(r => r.valid);
-        const invalidList = parsedRows.filter(r => !r.valid);
-        const box = document.getElementById('excelPreviewBox');
-        box.classList.remove('hidden');
-        box.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-            <div>
-              <strong>Pratinjau Impor: ${parsedRows.length} Baris</strong>
-              <span class="badge badge-ok" style="margin-left:8px;">${validList.length} Valid</span>
-              ${invalidList.length ? `<span class="badge badge-err" style="margin-left:4px;">${invalidList.length} Error</span>` : ''}
-            </div>
-            <button type="button" class="btn btn-hero btn-sm" id="btnRunImportExcel" ${validList.length ? '' : 'disabled'}>
-              Impor ${validList.length} Barang Valid Sekarang
-            </button>
-          </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Baris</th><th>Status</th><th>Kode</th><th>Nama Barang</th><th>Harga</th><th>Add-on</th><th>Catatan Validasi</th></tr></thead>
-              <tbody>
-                ${parsedRows.map(r => `<tr>
-                  <td>#${r.rowNum}</td>
-                  <td>${r.valid ? '<span class="badge badge-ok">Valid</span>' : '<span class="badge badge-err">Error</span>'}</td>
-                  <td>${window.UI.esc(r.Kode)}</td>
-                  <td>${window.UI.esc(r.Nama)}</td>
-                  <td class="tabular">${window.UI.rp(r.Harga_Satuan)}</td>
-                  <td>${window.UI.esc(r.Tipe_AddOn || '-')}</td>
-                  <td style="color:${r.valid ? 'var(--st-ok-tx)' : 'var(--st-err-tx)'};">${r.valid ? 'Siap disimpan' : window.UI.esc(r.reason)}</td>
-                </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-
-        document.getElementById('btnRunImportExcel').onclick = async () => {
-          const btn = document.getElementById('btnRunImportExcel');
-          btn.disabled = true; btn.textContent = 'Menyimpan batch...';
-          const eid = currentEventId();
-          try {
-            if (window.API.isDemoMode()) {
-              validList.forEach(v => {
-                const ex = window.appState.items.findIndex(x => x.ID_Event === eid && x.Kode === v.Kode);
-                const rec = Object.assign({ ID_Item: ex >= 0 ? window.appState.items[ex].ID_Item : ('ITM-' + Math.random().toString(36).slice(2, 8)), ID_Event: eid }, v);
-                if (ex >= 0) window.appState.items[ex] = rec; else window.appState.items.push(rec);
-              });
-              window.Store.persistLocal();
-              window.UI.toast(`Berhasil impor ${validList.length} barang (Mode Lokal)`);
-            } else {
-              const res = await window.API.post('importItemsBatch', { ID_Event: eid, items: validList });
-              if (res.data && res.data.items) { window.appState.items = res.data.items; window.Store.persistLocal(); }
-              window.UI.toast(res.message);
-            }
-            window.location.hash = '#katalog-admin';
-          } catch (err) {
-            window.UI.toast('Impor gagal: ' + err.message, 'err');
-            btn.disabled = false; btn.textContent = `Impor ${validList.length} Barang Valid Sekarang`;
-          }
-        };
+        pgState.excel = 1;
+        drawExcelPreview();
       };
       reader.readAsArrayBuffer(file);
     };
   }
 
   // ==========================================================================
-  // 5. KELOLA MEMBER
+  // 5. KELOLA MEMBER (PAGINATION + DESC)
   // ==========================================================================
   function renderMembers() {
     const main = document.getElementById('adminMain');
@@ -635,38 +657,47 @@ window.AdminPages = (function () {
       <div class="page-head">
         <div>
           <h1 class="h-serif">Manajemen Member</h1>
-          <p>Kelola data pelanggan setia, nomor WhatsApp, Instagram, dan alamat pengiriman.</p>
+          <p>Kelola data pelanggan setia (diurutkan terbaru), WhatsApp, Instagram, dan alamat pengiriman.</p>
         </div>
         <button type="button" class="btn btn-hero btn-sm" id="btnAddMember">+ Tambah Member</button>
       </div>
       <div class="card">
         <input id="mbrSearch" class="input" style="max-width:320px;min-height:38px;margin-bottom:14px;" placeholder="Cari nama, WA, Instagram..." />
         <div class="table-wrap" id="mbrTableWrap"></div>
+        <div id="mbrPg"></div>
       </div>
     `;
 
     function draw() {
       const q = (document.getElementById('mbrSearch').value || '').toLowerCase();
-      const list = window.appState.members.filter(m => !q || m.Nama.toLowerCase().includes(q) || String(m.No_WhatsApp).includes(q) || String(m.Instagram).toLowerCase().includes(q));
+      const sorted = window.UI.sortDesc(window.appState.members);
+      const list = sorted.filter(m => !q || m.Nama.toLowerCase().includes(q) || String(m.No_WhatsApp).includes(q) || String(m.Instagram).toLowerCase().includes(q));
+      const paged = window.UI.paginate(list, pgState.members, 10);
+      pgState.members = paged.page;
+
       document.getElementById('mbrTableWrap').innerHTML = `
         <table class="table">
           <thead><tr><th>Member</th><th>WhatsApp</th><th>Alamat</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${list.map(m => `<tr>
+            ${paged.items.length ? paged.items.map(m => `<tr>
               <td><strong>${window.UI.esc(m.Nama)}</strong><div class="field-hint">${window.UI.esc(m.Instagram || '')}</div></td>
               <td><a href="${window.UI.waLink(m.No_WhatsApp, 'Hai sis ' + m.Nama + ' 💗')}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;">${window.UI.esc(m.No_WhatsApp || '-')}</a></td>
               <td style="max-width:260px;">${window.UI.esc(m.Alamat || '-')}</td>
               <td>${window.UI.statusBadge(m.Status_Aktif || 'Aktif')}</td>
               <td><button type="button" class="btn btn-light btn-xs btn-edit-mbr" data-id="${m.ID_Member}">Ubah</button></td>
-            </tr>`).join('')}
+            </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada member sesuai pencarian.</td></tr>'}
           </tbody>
         </table>
       `;
+      const pgBox = document.getElementById('mbrPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'member', 'members');
+      window.UI.bindPagination(pgBox, p => { pgState.members = p; draw(); });
+
       document.querySelectorAll('.btn-edit-mbr').forEach(b => b.onclick = () => openMemberModal(window.appState.members.find(x => x.ID_Member === b.dataset.id), renderMembers));
     }
     draw();
-    document.getElementById('mbrSearch').oninput = window.UI.debounce(draw, 150);
-    document.getElementById('btnAddMember').onclick = () => openMemberModal(null, renderMembers);
+    document.getElementById('mbrSearch').oninput = window.UI.debounce(() => { pgState.members = 1; draw(); }, 150);
+    document.getElementById('btnAddMember').onclick = () => openMemberModal(null, () => { pgState.members = 1; renderMembers(); });
   }
 
   function openMemberModal(mbr, onSaved) {
@@ -692,7 +723,10 @@ window.AdminPages = (function () {
     document.getElementById('btnSaveMbr').onclick = () => {
       const fd = Object.fromEntries(new FormData(document.getElementById('mbrForm')));
       if (!fd.Nama.trim()) return window.UI.toast('Nama member wajib diisi', 'err');
-      const payload = Object.assign({}, d, fd, { ID_Member: d.ID_Member || ('MBR-' + Date.now().toString().slice(-5)) });
+      const payload = Object.assign({}, d, fd, {
+        ID_Member: d.ID_Member || ('MBR-' + Date.now().toString().slice(-5)),
+        Created_At: d.Created_At || new Date().toISOString()
+      });
       const idx = window.appState.members.findIndex(x => x.ID_Member === payload.ID_Member);
       if (idx >= 0) window.appState.members[idx] = payload;
       else window.appState.members.unshift(payload);
@@ -705,7 +739,7 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 6. DAFTAR PESANAN & FORM INPUT / EDIT PESANAN (AUTOSAVE + AUTO FEE)
+  // 6. DAFTAR PESANAN (PAGINATION + DESC) & FORM INPUT/EDIT (QR CODE PER PESANAN)
   // ==========================================================================
   function renderOrders() {
     const main = document.getElementById('adminMain');
@@ -714,7 +748,7 @@ window.AdminPages = (function () {
       <div class="page-head">
         <div>
           <h1 class="h-serif">Daftar Pesanan Jastip</h1>
-          <p>${orders.length} pesanan pada event <strong>${window.UI.esc(eventById(currentEventId()).Nama_Event)}</strong>.</p>
+          <p>${orders.length} pesanan (diurutkan terbaru) pada event <strong>${window.UI.esc(eventById(currentEventId()).Nama_Event)}</strong>.</p>
         </div>
         <a href="#order-form" class="btn btn-hero btn-sm">+ Input Pesanan Baru</a>
       </div>
@@ -725,6 +759,7 @@ window.AdminPages = (function () {
           <select id="ordShipF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Kirim: Semua</option><option value="COD">COD</option><option value="Ekspedisi">Ekspedisi</option></select>
         </div>
         <div class="table-wrap" id="ordTableWrap"></div>
+        <div id="ordPg"></div>
       </div>
     `;
 
@@ -739,14 +774,17 @@ window.AdminPages = (function () {
         if (q && !(o.ID_Order.toLowerCase().includes(q) || m.Nama.toLowerCase().includes(q))) return false;
         return true;
       });
+      const paged = window.UI.paginate(list, pgState.orders, 10);
+      pgState.orders = paged.page;
+
       document.getElementById('ordTableWrap').innerHTML = `
         <table class="table">
           <thead><tr><th>No. Pesanan</th><th>Member</th><th>Barang</th><th>Fee</th><th>Total</th><th>Bayar</th><th>Kirim</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${list.length ? list.map(o => {
+            ${paged.items.length ? paged.items.map(o => {
               const m = memberById(o.ID_Member);
               return `<tr>
-                <td><strong>${window.UI.esc(o.ID_Order)}</strong></td>
+                <td><strong>${window.UI.esc(o.ID_Order)}</strong>${o.QR_Code_URL ? `<div class="field-hint" style="color:var(--primary);">QR Khusus terpasang</div>` : ''}</td>
                 <td><strong>${window.UI.esc(m.Nama)}</strong><div class="field-hint">${window.UI.esc(m.Instagram || '')}</div></td>
                 <td class="tabular">${window.UI.rp(o.Total_Harga)}</td>
                 <td class="tabular" style="color:var(--primary);">${window.UI.rp(o.Total_Fee)}</td>
@@ -763,6 +801,10 @@ window.AdminPages = (function () {
           </tbody>
         </table>
       `;
+      const pgBox = document.getElementById('ordPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'pesanan', 'orders');
+      window.UI.bindPagination(pgBox, p => { pgState.orders = p; draw(); });
+
       document.querySelectorAll('.btn-del-ord').forEach(b => {
         b.onclick = () => {
           if (!confirm(`Hapus pesanan ${b.dataset.id}?`)) return;
@@ -776,9 +818,9 @@ window.AdminPages = (function () {
       });
     }
     draw();
-    document.getElementById('ordSearch').oninput = window.UI.debounce(draw, 150);
-    document.getElementById('ordPayF').onchange = draw;
-    document.getElementById('ordShipF').onchange = draw;
+    document.getElementById('ordSearch').oninput = window.UI.debounce(() => { pgState.orders = 1; draw(); }, 150);
+    document.getElementById('ordPayF').onchange = () => { pgState.orders = 1; draw(); };
+    document.getElementById('ordShipF').onchange = () => { pgState.orders = 1; draw(); };
   }
 
   function renderOrderForm(editId) {
@@ -793,17 +835,18 @@ window.AdminPages = (function () {
       Ekspedisi: existing.Ekspedisi || '',
       No_Resi: existing.No_Resi || '',
       Catatan: existing.Catatan || '',
+      QR_Code_URL: existing.QR_Code_URL || '',
       items: window.appState.orderItems.filter(oi => oi.ID_Order === existing.ID_Order).map(x => Object.assign({}, x))
     } : {
       ID_Order: '', ID_Event: currentEventId(), ID_Member: (window.appState.members[0] && window.appState.members[0].ID_Member) || '',
-      Status_Bayar: 'Belum', Metode_Kirim: 'Ekspedisi', Ekspedisi: '', No_Resi: '', Catatan: '', items: []
+      Status_Bayar: 'Belum', Metode_Kirim: 'Ekspedisi', Ekspedisi: '', No_Resi: '', Catatan: '', QR_Code_URL: '', items: []
     };
 
     main.innerHTML = `
       <div class="page-head">
         <div>
           <h1 class="h-serif">${existing ? 'Edit Pesanan ' + existing.ID_Order : 'Input Pesanan Baru'}</h1>
-          <p>Fee jastip otomatis dihitung per item &times; qty sesuai aturan aktif. Diskon fee bersifat opsional per barang.</p>
+          <p>Fee jastip otomatis dihitung per item &times; qty. Anda juga dapat melampirkan QR Code pembayaran khusus untuk pesanan ini.</p>
         </div>
         <a href="#orders" class="btn btn-light btn-sm">&larr; Kembali ke Daftar</a>
       </div>
@@ -825,7 +868,7 @@ window.AdminPages = (function () {
                   <button type="button" class="btn btn-ghost btn-xs" id="btnQuickNewMbr">+ Member Baru</button>
                 </div>
                 <select id="ofMember" class="select">
-                  ${window.appState.members.map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
+                  ${window.UI.sortDesc(window.appState.members).map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -844,7 +887,7 @@ window.AdminPages = (function () {
           </div>
 
           <div class="card">
-            <h3 class="h-serif" style="font-size:17px;margin-bottom:12px;">3. Pembayaran &amp; Pengiriman</h3>
+            <h3 class="h-serif" style="font-size:17px;margin-bottom:12px;">3. Pembayaran, QR Code &amp; Pengiriman</h3>
             <div class="form-grid">
               <div><label class="field-label">Status Pembayaran</label>
                 <select id="ofPay" class="select">
@@ -861,6 +904,21 @@ window.AdminPages = (function () {
               <div><label class="field-label">Nama Ekspedisi</label><input id="ofExp" class="input" value="${window.UI.esc(draft.Ekspedisi)}" placeholder="Paxel / J&T / SiCepat" /></div>
               <div><label class="field-label">No. Resi</label><input id="ofResi" class="input" value="${window.UI.esc(draft.No_Resi)}" /></div>
               <div class="form-full"><label class="field-label">Catatan Pesanan</label><input id="ofNote" class="input" value="${window.UI.esc(draft.Catatan)}" /></div>
+
+              <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+                <label class="field-label">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                  <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(draft.QR_Code_URL)}" alt="Preview QR" />
+                  <div style="flex:1;min-width:200px;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <input id="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
+                      <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" accept="image/*" hidden /></label>
+                      <button type="button" class="btn btn-ghost btn-sm" id="btnClearOrderQr">Hapus</button>
+                    </div>
+                    <div class="field-hint" id="ofQrHint">Jika dikosongkan, nota PDF &amp; PNG otomatis menggunakan <strong>QRIS Standar</strong> dari menu Pengaturan.</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -879,9 +937,38 @@ window.AdminPages = (function () {
       </div>
     `;
 
+    // QR Code input handlers
+    const qrUrlEl = document.getElementById('ofQrUrl');
+    const qrPrevEl = document.getElementById('ofQrPreview');
+    function syncQrPrev() {
+      const v = qrUrlEl.value.trim();
+      qrPrevEl.src = v;
+      qrPrevEl.classList.toggle('hidden', !v);
+    }
+    qrUrlEl.oninput = syncQrPrev;
+    document.getElementById('btnClearOrderQr').onclick = () => { qrUrlEl.value = ''; syncQrPrev(); };
+    document.getElementById('ofQrFile').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const hint = document.getElementById('ofQrHint');
+      hint.textContent = 'Mengunggah gambar QR...';
+      try {
+        const comp = await window.API.compressImage(file, 800, 0.9);
+        if (window.API.isDemoMode()) {
+          qrUrlEl.value = comp.base64;
+          hint.textContent = 'QR khusus siap digunakan (pratinjau lokal).';
+        } else {
+          const res = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qr_' + Date.now() + '.png', folderType: 'katalog' });
+          qrUrlEl.value = res.data.url;
+          hint.textContent = 'QR khusus berhasil diunggah ke Drive!';
+        }
+        syncQrPrev();
+      } catch (err) { hint.textContent = 'Gagal unggah QR: ' + err.message; }
+    };
+
     function fillCatalogSelect() {
       const eid = document.getElementById('ofEvent').value;
-      const list = window.appState.items.filter(i => i.ID_Event === eid);
+      const list = window.UI.sortDesc(window.appState.items.filter(i => i.ID_Event === eid));
       document.getElementById('ofCatalogPick').innerHTML =
         `<option value="">-- Pilih barang dari katalog event --</option>` +
         list.map(i => `<option value="${i.ID_Item}">${window.UI.esc(i.Nama)} — ${window.UI.rp(i.Harga_Satuan)} ${i.Status !== 'Available' ? '(TIDAK AVAILABLE)' : ''}</option>`).join('');
@@ -961,16 +1048,14 @@ window.AdminPages = (function () {
       });
       renderLines();
     };
-
     document.getElementById('btnAddManualLine').onclick = () => {
       draft.items.push({ ID_Item: 'MANUAL', Nama_Snapshot: 'Barang Titipan Manual', Qty: 1, Harga_Satuan: 100000, Berat_Snapshot: 100, AddOn_Snapshot: '', Fee_Diskon: 'Tidak', Fee_Final: 0 });
       renderLines();
     };
-
     document.getElementById('btnQuickNewMbr').onclick = () => {
       openMemberModal(null, (created) => {
         draft.ID_Member = created.ID_Member;
-        document.getElementById('ofMember').innerHTML = window.appState.members.map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)}</option>`).join('');
+        document.getElementById('ofMember').innerHTML = window.UI.sortDesc(window.appState.members).map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)}</option>`).join('');
       });
     };
 
@@ -988,6 +1073,7 @@ window.AdminPages = (function () {
         Ekspedisi: document.getElementById('ofExp').value.trim(),
         No_Resi: document.getElementById('ofResi').value.trim(),
         Catatan: document.getElementById('ofNote').value.trim(),
+        QR_Code_URL: document.getElementById('ofQrUrl').value.trim(),
         items: draft.items
       };
 
@@ -996,7 +1082,7 @@ window.AdminPages = (function () {
           const oid = payload.ID_Order || ('ORD-' + Date.now().toString().slice(-5));
           const totH = draft.items.reduce((s, i) => s + i.Harga_Satuan * i.Qty, 0);
           const totF = draft.items.reduce((s, i) => s + i.Fee_Final, 0);
-          const ordRec = Object.assign({ Status_Kirim: 'Belum dikirim', Tgl_Bayar: payload.Status_Bayar === 'Lunas' ? new Date().toISOString().slice(0, 16) : '', Link_Bukti: '' }, payload, { ID_Order: oid, Total_Harga: totH, Total_Fee: totF, Total_Bayar: totH + totF });
+          const ordRec = Object.assign({ Status_Kirim: 'Belum dikirim', Tgl_Bayar: payload.Status_Bayar === 'Lunas' ? new Date().toISOString().slice(0, 16) : '', Link_Bukti: '', Created_At: (existing && existing.Created_At) || new Date().toISOString() }, payload, { ID_Order: oid, Total_Harga: totH, Total_Fee: totF, Total_Bayar: totH + totF });
           const idx = window.appState.orders.findIndex(x => x.ID_Order === oid);
           if (idx >= 0) window.appState.orders[idx] = ordRec; else window.appState.orders.unshift(ordRec);
           window.appState.orderItems = window.appState.orderItems.filter(x => x.ID_Order !== oid).concat(draft.items.map((x, i) => Object.assign({}, x, { ID_Order: oid, ID_OrderItem: x.ID_OrderItem || ('OI-' + Date.now() + i) })));
@@ -1011,6 +1097,7 @@ window.AdminPages = (function () {
           window.Store.persistLocal();
           window.UI.toast(res.message);
         }
+        pgState.orders = 1;
         window.location.hash = '#orders';
       } catch (err) {
         window.UI.toast('Gagal menyimpan: ' + err.message, 'err');
@@ -1020,7 +1107,7 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 7. REKAP PEMBAYARAN (OPTIMISTIC TANDAI LUNAS + OPSIONAL BUKTI)
+  // 7. REKAP PEMBAYARAN (PAGINATION + DESC)
   // ==========================================================================
   function renderPayments() {
     const main = document.getElementById('adminMain');
@@ -1028,10 +1115,12 @@ window.AdminPages = (function () {
     const totalTertagih = orders.reduce((s, o) => s + Number(o.Total_Bayar || 0), 0);
     const lunasOrders = orders.filter(o => o.Status_Bayar === 'Lunas');
     const totalTerbayar = lunasOrders.reduce((s, o) => s + Number(o.Total_Bayar || 0), 0);
+    const paged = window.UI.paginate(orders, pgState.payments, 10);
+    pgState.payments = paged.page;
 
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Rekap Pembayaran Jastip</h1><p>Tandai lunas instan (dengan atau tanpa unggah bukti transfer).</p></div>
+        <div><h1 class="h-serif">Rekap Pembayaran Jastip</h1><p>Tandai lunas instan (diurutkan terbaru) dengan atau tanpa bukti transfer.</p></div>
       </div>
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">Total Tertagih</div><div class="kpi-val tabular">${window.UI.rp(totalTertagih)}</div></div>
@@ -1044,7 +1133,7 @@ window.AdminPages = (function () {
           <table class="table">
             <thead><tr><th>Pesanan &amp; Member</th><th>Total Bayar</th><th>Status</th><th>Tgl Bayar</th><th>Bukti</th><th>Aksi</th></tr></thead>
             <tbody>
-              ${orders.map(o => {
+              ${paged.items.length ? paged.items.map(o => {
                 const m = memberById(o.ID_Member);
                 return `<tr>
                   <td><strong>${window.UI.esc(m.Nama)}</strong><div class="field-hint">${window.UI.esc(o.ID_Order)}</div></td>
@@ -1059,12 +1148,17 @@ window.AdminPages = (function () {
                     <label class="btn btn-secondary btn-xs" style="cursor:pointer;">Bukti<input type="file" class="in-bukti" data-id="${o.ID_Order}" accept="image/*" hidden /></label>
                   </td>
                 </tr>`;
-              }).join('')}
+              }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada data pembayaran.</td></tr>'}
             </tbody>
           </table>
         </div>
+        <div id="payPg"></div>
       </div>
     `;
+
+    const pgBox = document.getElementById('payPg');
+    pgBox.innerHTML = window.UI.paginationHtml(paged, 'pembayaran', 'payments');
+    window.UI.bindPagination(pgBox, p => { pgState.payments = p; renderPayments(); });
 
     main.querySelectorAll('.btn-toggle-pay').forEach(b => {
       b.onclick = () => {
@@ -1103,14 +1197,14 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 8. REKAP PENGIRIMAN (COD / EKSPEDISI + RESI)
+  // 8. REKAP PENGIRIMAN (PAGINATION + DESC)
   // ==========================================================================
   function renderShipping() {
     const main = document.getElementById('adminMain');
     const orders = eventOrders();
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Rekap Pengiriman &amp; Logistik</h1><p>Filter berdasarkan metode COD/Ekspedisi dan perbarui nomor resi secara cepat.</p></div>
+        <div><h1 class="h-serif">Rekap Pengiriman &amp; Logistik</h1><p>Filter COD/Ekspedisi (diurutkan terbaru) dan perbarui nomor resi dengan cepat.</p></div>
       </div>
       <div class="card">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
@@ -1118,6 +1212,7 @@ window.AdminPages = (function () {
           <select id="shStatusF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Status: Semua</option><option value="Belum dikirim">Belum dikirim</option><option value="Dikirim">Dikirim/Diserahkan</option><option value="Selesai">Selesai</option></select>
         </div>
         <div class="table-wrap" id="shipTableWrap"></div>
+        <div id="shipPg"></div>
       </div>
     `;
 
@@ -1125,11 +1220,14 @@ window.AdminPages = (function () {
       const mf = document.getElementById('shMethodF').value;
       const sf = document.getElementById('shStatusF').value;
       const list = orders.filter(o => (mf === 'Semua' || o.Metode_Kirim === mf) && (sf === 'Semua' || o.Status_Kirim === sf));
+      const paged = window.UI.paginate(list, pgState.shipping, 10);
+      pgState.shipping = paged.page;
+
       document.getElementById('shipTableWrap').innerHTML = `
         <table class="table">
           <thead><tr><th>Member &amp; Alamat</th><th>Metode</th><th>Ekspedisi &amp; Resi</th><th>Status Kirim</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${list.map(o => {
+            ${paged.items.length ? paged.items.map(o => {
               const m = memberById(o.ID_Member);
               return `<tr>
                 <td><strong>${window.UI.esc(m.Nama)}</strong> (${o.ID_Order})<div class="field-hint">${window.UI.esc(m.Alamat || '-')}</div></td>
@@ -1138,10 +1236,14 @@ window.AdminPages = (function () {
                 <td>${window.UI.statusBadge(o.Status_Kirim)}</td>
                 <td><button type="button" class="btn btn-light btn-xs btn-edit-ship" data-id="${o.ID_Order}">Update Resi / Status</button></td>
               </tr>`;
-            }).join('')}
+            }).join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada data pengiriman.</td></tr>'}
           </tbody>
         </table>
       `;
+      const pgBox = document.getElementById('shipPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'pengiriman', 'shipping');
+      window.UI.bindPagination(pgBox, p => { pgState.shipping = p; draw(); });
+
       document.querySelectorAll('.btn-edit-ship').forEach(b => {
         b.onclick = () => {
           const o = window.appState.orders.find(x => x.ID_Order === b.dataset.id);
@@ -1177,12 +1279,12 @@ window.AdminPages = (function () {
       });
     }
     draw();
-    document.getElementById('shMethodF').onchange = draw;
-    document.getElementById('shStatusF').onchange = draw;
+    document.getElementById('shMethodF').onchange = () => { pgState.shipping = 1; draw(); };
+    document.getElementById('shStatusF').onchange = () => { pgState.shipping = 1; draw(); };
   }
 
   // ==========================================================================
-  // 9. NOTA & INVOICE (TEKS WHATSAPP + PDF GOLD RESMI)
+  // 9. NOTA & INVOICE (TEKS WHATSAPP + PDF + IMAGE PNG + QR PER PESANAN / QRIS)
   // ==========================================================================
   function renderInvoices(preselectId) {
     const main = document.getElementById('adminMain');
@@ -1191,15 +1293,15 @@ window.AdminPages = (function () {
 
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp siap kirim atau unduh PDF Nota tema gold elegan.</p></div>
-        <select id="invOrderSelect" class="select" style="max-width:340px;">
+        <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, atau unduh <strong>Gambar (PNG)</strong> lengkap dengan QR Code pembayaran.</p></div>
+        <select id="invOrderSelect" class="select" style="max-width:360px;">
           ${orders.map(o => `<option value="${o.ID_Order}" ${o.ID_Order === selId ? 'selected' : ''}>${o.ID_Order} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
         </select>
       </div>
       <div id="invoiceContentArea"></div>
     `;
 
-    function drawInvoice(id) {
+    async function drawInvoice(id) {
       const area = document.getElementById('invoiceContentArea');
       const o = window.appState.orders.find(x => x.ID_Order === id);
       if (!o) { area.innerHTML = '<div class="card"><p class="text-sec">Pilih pesanan untuk melihat nota.</p></div>'; return; }
@@ -1207,7 +1309,11 @@ window.AdminPages = (function () {
       const ev = eventById(o.ID_Event);
       const items = window.appState.orderItems.filter(oi => oi.ID_Order === o.ID_Order);
       const waText = window.Store.renderWhatsAppInvoice(o.ID_Order);
-      const st = window.appState.settings;
+      const st = window.appState.settings || {};
+
+      // Prioritas QR: QR khusus pesanan -> fallback ke QRIS standar Pengaturan
+      const rawQrUrl = o.QR_Code_URL || st.QRIS_URL || '';
+      const qrLabel = o.QR_Code_URL ? 'QR Pembayaran Khusus' : 'QRIS Pembayaran';
 
       area.innerHTML = `
         <div class="two-col-eq">
@@ -1217,19 +1323,22 @@ window.AdminPages = (function () {
             <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" id="btnCopyWa">Salin Teks WhatsApp</button>
               <a href="${window.UI.waLink(m.No_WhatsApp, waText)}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Buka WhatsApp</a>
+              <a href="#order-form?id=${encodeURIComponent(o.ID_Order)}" class="btn btn-light btn-sm">Atur QR Pesanan</a>
             </div>
           </div>
 
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;" class="no-print">
-              <h3 class="h-serif" style="font-size:18px;">Pratinjau Faktur PDF (Gold Theme)</h3>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="btn btn-hero btn-sm" id="btnDownloadPdf">Unduh PDF Nota</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;" class="no-print">
+              <h3 class="h-serif" style="font-size:18px;">Pratinjau Faktur (Gold Theme)</h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadPng">Unduh Gambar (.png)</button>
+                <button type="button" class="btn btn-hero btn-sm" id="btnDownloadPdf">Unduh PDF</button>
                 <button type="button" class="btn btn-light btn-sm" onclick="window.print()">Cetak</button>
               </div>
             </div>
-            <div class="invoice-paper">
-              <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:14px;">
+
+            <div class="invoice-paper" id="invoicePaperCapture">
+              <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:14px;gap:10px;">
                 <div>
                   <div class="brand-script" style="font-size:30px;">${window.UI.esc(st.Nama_Toko)}</div>
                   <div class="field-hint">${window.UI.esc(st.Tagline)}</div>
@@ -1240,9 +1349,9 @@ window.AdminPages = (function () {
                   <div style="margin-top:4px;">${window.UI.statusBadge(o.Status_Bayar)}</div>
                 </div>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;gap:12px;">
                 <div><div class="field-hint">Kepada:</div><strong>${window.UI.esc(m.Nama)}</strong><div>${window.UI.esc(m.Instagram || m.No_WhatsApp)}</div></div>
-                <div style="text-align:right;"><div class="field-hint">Event:</div><strong>${window.UI.esc(ev.Nama_Event)}</strong><div>${window.UI.esc(o.Metode_Kirim)}</div></div>
+                <div style="text-align:right;"><div class="field-hint">Event:</div><strong>${window.UI.esc(ev.Nama_Event)}</strong><div>${window.UI.esc(o.Metode_Kirim)}${o.Ekspedisi ? ' (' + window.UI.esc(o.Ekspedisi) + ')' : ''}</div></div>
               </div>
               <table class="table" style="font-size:12.5px;">
                 <thead><tr><th>Barang</th><th>Qty</th><th>Harga</th><th>Fee</th><th>Subtotal</th></tr></thead>
@@ -1261,15 +1370,68 @@ window.AdminPages = (function () {
                 <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Total Fee Jastip</span><span>${window.UI.rp(o.Total_Fee)}</span></div>
                 <div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px;color:var(--primary-dark);margin-top:6px;"><span>TOTAL BAYAR</span><span>${window.UI.rp(o.Total_Bayar)}</span></div>
               </div>
-              <div style="margin-top:12px;font-size:11.5px;white-space:pre-line;color:var(--text-secondary);">${window.UI.esc(st.Rekening_Info)}</div>
+
+              <div class="invoice-pay-qr">
+                <div style="flex:1;font-size:11.5px;white-space:pre-line;color:var(--text-secondary);">
+                  <strong style="color:var(--primary-dark);display:block;margin-bottom:4px;">Pembayaran via Transfer / QRIS:</strong>
+                  ${window.UI.esc(st.Rekening_Info)}
+                </div>
+                ${rawQrUrl ? `
+                  <div class="invoice-qr-box">
+                    <img id="invoiceQrImg" src="${window.UI.esc(rawQrUrl)}" alt="${window.UI.esc(qrLabel)}" crossorigin="anonymous" />
+                    <div class="invoice-qr-label">${window.UI.esc(qrLabel)}</div>
+                  </div>
+                ` : `
+                  <div class="field-hint" style="max-width:140px;text-align:center;">Belum ada QR. Tambah di Edit Pesanan atau QRIS Standar di Pengaturan.</div>
+                `}
+              </div>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:11px;color:var(--text-secondary);text-align:center;">
+                ${window.UI.esc(st.Teks_Penutup)}
+              </div>
             </div>
           </div>
         </div>
       `;
 
+      // Pre-resolve QR image as data URI agar html2canvas PNG tidak terkena CORS taint
+      if (rawQrUrl) {
+        window.API.resolveSafeDataUri(rawQrUrl).then(safeUri => {
+          const img = document.getElementById('invoiceQrImg');
+          if (img && safeUri) img.src = safeUri;
+        });
+      }
+
       document.getElementById('btnCopyWa').onclick = () => {
         navigator.clipboard.writeText(waText).then(() => window.UI.toast('Teks WhatsApp disalin!'));
       };
+
+      document.getElementById('btnDownloadPng').onclick = async () => {
+        if (!window.html2canvas) return window.UI.toast('Library PNG sedang dimuat, coba sebentar lagi...', 'warn');
+        const btn = document.getElementById('btnDownloadPng');
+        btn.disabled = true; btn.textContent = 'Membuat PNG...';
+        try {
+          // Pastikan QR sudah jadi data URI sebelum capture
+          if (rawQrUrl) {
+            const img = document.getElementById('invoiceQrImg');
+            if (img && !img.src.startsWith('data:image/')) {
+              const safeUri = await window.API.resolveSafeDataUri(rawQrUrl);
+              if (safeUri) img.src = safeUri;
+            }
+          }
+          const target = document.getElementById('invoicePaperCapture');
+          const canvas = await window.html2canvas(target, { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, logging: false });
+          const link = document.createElement('a');
+          link.download = `Nota_${o.ID_Order}_${m.Nama.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          window.UI.toast('Gambar Nota (.png) berhasil diunduh!');
+        } catch (err) {
+          window.UI.toast('Gagal membuat PNG: ' + err.message, 'err');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Unduh Gambar (.png)';
+        }
+      };
+
       document.getElementById('btnDownloadPdf').onclick = async () => {
         if (window.API.isDemoMode()) {
           window.UI.toast('Mode Pratinjau: Gunakan tombol Cetak -> Save as PDF', 'warn');
@@ -1286,7 +1448,7 @@ window.AdminPages = (function () {
           link.click();
           window.UI.toast('PDF Nota berhasil diunduh & diarsipkan ke Drive');
         } catch (err) { window.UI.toast(err.message, 'err'); }
-        finally { btn.disabled = false; btn.textContent = 'Unduh PDF Nota'; }
+        finally { btn.disabled = false; btn.textContent = 'Unduh PDF'; }
       };
     }
 
@@ -1477,30 +1639,27 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 12. PENGATURAN, KELOLA ADMIN & MODUL MIGRASI DATABASE (GAS-MIGRASI-DATABASE)
+  // 12. PENGATURAN (FAVICON + QRIS STANDAR + ADMIN PAGINATION + MIGRASI)
   // ==========================================================================
   let activeSetTab = 'profil';
 
   function renderSettings() {
     const main = document.getElementById('adminMain');
-    const st = window.appState.settings;
+    const st = window.appState.settings || {};
 
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Pengaturan &amp; Manajemen Admin</h1><p>Kelola profil toko, rekening pembayaran, tim admin, dan utilitas migrasi database.</p></div>
+        <div><h1 class="h-serif">Pengaturan &amp; Manajemen Admin</h1><p>Kelola profil toko, Favicon/Logo, QRIS standar, tim admin, dan migrasi database.</p></div>
       </div>
       <div class="tab-bar">
-        <button type="button" class="tab-pill ${activeSetTab === 'profil' ? 'active' : ''}" data-tab="profil">Profil &amp; Rekening</button>
+        <button type="button" class="tab-pill ${activeSetTab === 'profil' ? 'active' : ''}" data-tab="profil">Profil, Favicon &amp; QRIS</button>
         <button type="button" class="tab-pill ${activeSetTab === 'admins' ? 'active' : ''}" data-tab="admins">Kelola Admin &amp; Sandi</button>
         <button type="button" class="tab-pill ${activeSetTab === 'migrasi' ? 'active' : ''}" data-tab="migrasi">Migrasi Database</button>
       </div>
       <div id="settingsTabBody"></div>
     `;
 
-    main.querySelectorAll('.tab-pill').forEach(p => {
-      p.onclick = () => { activeSetTab = p.dataset.tab; renderSettings(); };
-    });
-
+    main.querySelectorAll('.tab-pill').forEach(p => { p.onclick = () => { activeSetTab = p.dataset.tab; renderSettings(); }; });
     const body = document.getElementById('settingsTabBody');
 
     if (activeSetTab === 'profil') {
@@ -1512,21 +1671,95 @@ window.AdminPages = (function () {
             <div><label class="field-label">Instagram</label><input name="Instagram" class="input" value="${window.UI.esc(st.Instagram)}" /></div>
             <div><label class="field-label">WhatsApp Utama</label><input name="WhatsApp" class="input" value="${window.UI.esc(st.WhatsApp)}" /></div>
             <div class="form-full"><label class="field-label">Alamat Hub Pengiriman</label><input name="Alamat" class="input" value="${window.UI.esc(st.Alamat)}" /></div>
+
+            <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+              <label class="field-label">Favicon &amp; Logo Website</label>
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <img id="setFavPreview" class="qr-preview-inline" style="width:52px;height:52px;" src="${window.UI.esc(st.Favicon_URL || document.getElementById('appFavicon').href)}" alt="Favicon" />
+                <div style="flex:1;min-width:200px;">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input name="Favicon_URL" id="setFavUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.Favicon_URL || '')}" placeholder="Kosongkan untuk ikon jastip bawaan, atau unggah PNG/JPG..." />
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Logo<input type="file" id="setFavFile" accept="image/*" hidden /></label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnResetFav">Default</button>
+                  </div>
+                  <div class="field-hint" id="setFavHint">Tampil sebagai Favicon tab browser dan logo mini di header katalog publik.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+              <label class="field-label">Gambar QRIS Standar (Fallback Nota &amp; Invoice)</label>
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <img id="setQrisPreview" class="qr-preview-inline ${st.QRIS_URL ? '' : 'hidden'}" src="${window.UI.esc(st.QRIS_URL || '')}" alt="QRIS Standar" />
+                <div style="flex:1;min-width:200px;">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input name="QRIS_URL" id="setQrisUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.QRIS_URL || '')}" placeholder="Tempel URL gambar QRIS atau unggah file..." />
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QRIS<input type="file" id="setQrisFile" accept="image/*" hidden /></label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnClearQris">Hapus</button>
+                  </div>
+                  <div class="field-hint" id="setQrisHint">Otomatis dilampirkan pada cetak Nota PDF &amp; PNG bila pesanan tidak memiliki QR Code khusus.</div>
+                </div>
+              </div>
+            </div>
+
             <div class="form-full"><label class="field-label">Info Rekening Bank / E-Wallet / QRIS</label><textarea name="Rekening_Info" class="textarea">${window.UI.esc(st.Rekening_Info)}</textarea></div>
             <div class="form-full"><label class="field-label">Teks Penutup Nota</label><textarea name="Teks_Penutup" class="textarea">${window.UI.esc(st.Teks_Penutup)}</textarea></div>
             <div class="form-full"><button type="submit" class="btn btn-hero">Simpan Pengaturan</button></div>
           </form>
         </div>
       `;
+
+      const favUrlEl = document.getElementById('setFavUrl');
+      const favPrevEl = document.getElementById('setFavPreview');
+      document.getElementById('btnResetFav').onclick = () => { favUrlEl.value = ''; favPrevEl.src = window.App.DEFAULT_FAVICON; };
+      favUrlEl.oninput = () => { favPrevEl.src = favUrlEl.value.trim() || window.App.DEFAULT_FAVICON; };
+      document.getElementById('setFavFile').onchange = async (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        document.getElementById('setFavHint').textContent = 'Mengunggah logo/favicon...';
+        try {
+          const comp = await window.API.compressImage(file, 256, 0.9);
+          if (window.API.isDemoMode()) favUrlEl.value = comp.base64;
+          else {
+            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'favicon_' + Date.now() + '.png', folderType: 'katalog' });
+            favUrlEl.value = up.data.url;
+          }
+          favPrevEl.src = favUrlEl.value;
+          document.getElementById('setFavHint').textContent = 'Logo siap! Klik Simpan Pengaturan untuk menerapkan.';
+        } catch (err) { document.getElementById('setFavHint').textContent = 'Gagal unggah: ' + err.message; }
+      };
+
+      const qrisUrlEl = document.getElementById('setQrisUrl');
+      const qrisPrevEl = document.getElementById('setQrisPreview');
+      const syncQris = () => { const v = qrisUrlEl.value.trim(); qrisPrevEl.src = v; qrisPrevEl.classList.toggle('hidden', !v); };
+      qrisUrlEl.oninput = syncQris;
+      document.getElementById('btnClearQris').onclick = () => { qrisUrlEl.value = ''; syncQris(); };
+      document.getElementById('setQrisFile').onchange = async (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        document.getElementById('setQrisHint').textContent = 'Mengunggah QRIS standar...';
+        try {
+          const comp = await window.API.compressImage(file, 800, 0.9);
+          if (window.API.isDemoMode()) qrisUrlEl.value = comp.base64;
+          else {
+            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qris_standar_' + Date.now() + '.png', folderType: 'katalog' });
+            qrisUrlEl.value = up.data.url;
+          }
+          syncQris();
+          document.getElementById('setQrisHint').textContent = 'QRIS siap! Klik Simpan Pengaturan.';
+        } catch (err) { document.getElementById('setQrisHint').textContent = 'Gagal unggah: ' + err.message; }
+      };
+
       document.getElementById('settingsProfilForm').onsubmit = (e) => {
         e.preventDefault();
         const fd = Object.fromEntries(new FormData(e.target));
         Object.assign(window.appState.settings, fd);
         window.Store.persistLocal();
-        window.UI.toast('Pengaturan profil disimpan');
+        window.App.applyBranding();
+        window.UI.toast('Pengaturan profil, favicon & QRIS disimpan');
         window.API.post('saveSettings', fd).catch(err => window.UI.toast(err.message, 'err'));
       };
     } else if (activeSetTab === 'admins') {
+      const paged = window.UI.paginate(window.appState.admins || [], pgState.admins, 8);
+      pgState.admins = paged.page;
       body.innerHTML = `
         <div class="two-col-eq">
           <div class="card">
@@ -1534,16 +1767,19 @@ window.AdminPages = (function () {
               <h3 class="h-serif" style="font-size:18px;">Daftar Akun Admin</h3>
               <button type="button" class="btn btn-primary btn-xs" id="btnAddAdmin">+ Tambah Admin</button>
             </div>
-            <table class="table">
-              <thead><tr><th>Nama &amp; Email</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody>
-                ${(window.appState.admins || []).map(a => `<tr>
-                  <td><strong>${window.UI.esc(a.Nama)}</strong><div class="field-hint">${window.UI.esc(a.Email)}</div></td>
-                  <td>${window.UI.statusBadge(a.Status_Aktif)}</td>
-                  <td><button type="button" class="btn btn-light btn-xs btn-reset-adm" data-email="${window.UI.esc(a.Email)}">Reset Sandi</button></td>
-                </tr>`).join('')}
-              </tbody>
-            </table>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Nama &amp; Email</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>
+                  ${paged.items.map(a => `<tr>
+                    <td><strong>${window.UI.esc(a.Nama)}</strong><div class="field-hint">${window.UI.esc(a.Email)}</div></td>
+                    <td>${window.UI.statusBadge(a.Status_Aktif)}</td>
+                    <td><button type="button" class="btn btn-light btn-xs btn-reset-adm" data-email="${window.UI.esc(a.Email)}">Reset Sandi</button></td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div id="adminsPg"></div>
           </div>
           <div class="card">
             <h3 class="h-serif" style="font-size:18px;margin-bottom:12px;">Ganti Kata Sandi Sendiri</h3>
@@ -1555,6 +1791,10 @@ window.AdminPages = (function () {
           </div>
         </div>
       `;
+      const pgBox = document.getElementById('adminsPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'admin', 'admins');
+      window.UI.bindPagination(pgBox, p => { pgState.admins = p; renderSettings(); });
+
       document.getElementById('btnAddAdmin').onclick = () => {
         window.UI.openModal('Tambah Admin Baru', `
           <form id="newAdminForm" style="display:flex;flex-direction:column;gap:12px;">
@@ -1568,9 +1808,10 @@ window.AdminPages = (function () {
           try {
             const res = await window.API.post('saveAdmin', fd);
             if (res.data && Array.isArray(res.data)) window.appState.admins = res.data;
-            else window.appState.admins.push({ Email: fd.Email, Nama: fd.Nama, Status_Aktif: 'Aktif', Role: 'Admin' });
+            else window.appState.admins.unshift({ Email: fd.Email, Nama: fd.Nama, Status_Aktif: 'Aktif', Role: 'Admin' });
             window.Store.persistLocal();
             window.UI.closeModal();
+            pgState.admins = 1;
             renderSettings();
             window.UI.toast('Admin baru ditambahkan');
           } catch (err) { window.UI.toast(err.message, 'err'); }
@@ -1595,23 +1836,16 @@ window.AdminPages = (function () {
       body.innerHTML = `
         <div class="card">
           <h3 class="h-serif" style="font-size:19px;margin-bottom:6px;">Migrasi / Sinkronisasi Database (Sheets &rarr; Sheets)</h3>
-          <p class="field-hint" style="margin-bottom:14px;">Spreadsheet sumber <strong>hanya dibaca</strong> (tidak disentuh). Aman diulang (idempoten) dan mendukung delta sync. Pastikan spreadsheet lama milik akun Google yang sama.</p>
+          <p class="field-hint" style="margin-bottom:14px;">Spreadsheet sumber <strong>hanya dibaca</strong> (tidak disentuh). Aman diulang (idempoten) dan mendukung delta sync.</p>
           <div class="form-grid">
-            <div class="form-full">
-              <label class="field-label">URL atau ID Google Spreadsheet Lama</label>
-              <input id="migSource" class="input" placeholder="https://docs.google.com/spreadsheets/d/xxxx/edit atau ID saja" />
-            </div>
+            <div class="form-full"><label class="field-label">URL atau ID Google Spreadsheet Lama</label><input id="migSource" class="input" placeholder="https://docs.google.com/spreadsheets/d/xxxx/edit atau ID saja" /></div>
             <div class="form-full">
               <label class="field-label">Pilih Sheet yang Akan Diimpor:</label>
               <div style="display:flex;flex-wrap:wrap;gap:12px;">
                 ${sheets.map(s => `<label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" class="mig-sheet" value="${s}" checked /> ${s}</label>`).join('')}
               </div>
             </div>
-            <div class="form-full">
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
-                <input type="checkbox" id="migOverwrite" /> <span>Timpa data yang sudah ada di app baru (default OFF agar keputusan baru tidak tertimpa)</span>
-              </label>
-            </div>
+            <div class="form-full"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="migOverwrite" /> <span>Timpa data yang sudah ada di app baru (default OFF)</span></label></div>
           </div>
           <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnMigDryRun">Pindai (Dry-Run)</button>
@@ -1620,7 +1854,6 @@ window.AdminPages = (function () {
           <div id="migReportBox" style="margin-top:18px;"></div>
         </div>
       `;
-
       async function executeMig(dryRun) {
         const source = document.getElementById('migSource').value.trim();
         if (!source) return window.UI.toast('Masukkan URL atau ID Spreadsheet sumber', 'err');
@@ -1629,30 +1862,23 @@ window.AdminPages = (function () {
         const overwrite = document.getElementById('migOverwrite').checked;
         const box = document.getElementById('migReportBox');
         box.innerHTML = '<p class="text-sec">Memproses pemindaian spreadsheet...</p>';
-
         try {
           if (window.API.isDemoMode()) {
-            box.innerHTML = '<div class="card-ivory" style="padding:14px;border-radius:12px;">Mode Pratinjau Lokal: Deploy backend GAS &amp; isi <code>GAS_URL</code> di <code>js/config.js</code> untuk menjalankan migrasi Spreadsheet nyata.</div>';
+            box.innerHTML = '<div class="card-ivory" style="padding:14px;border-radius:12px;">Mode Pratinjau Lokal: Isi <code>GAS_URL</code> di <code>js/config.js</code> untuk migrasi nyata.</div>';
             return;
           }
           const res = await window.API.post('migrateDatabase', { source, sheets: selected, dryRun, overwrite });
           const rep = res.data.report || {};
           box.innerHTML = `
             <div class="card-ivory" style="padding:16px;border-radius:14px;border:1px solid var(--border);">
-              <strong>${dryRun ? 'Hasil Pemindaian (Dry-Run — Belum Menulis)' : 'Hasil Import Selesai'} — Sumber: ${window.UI.esc(res.data.source.name)}</strong>
+              <strong>${dryRun ? 'Hasil Pemindaian (Dry-Run)' : 'Hasil Import Selesai'} — Sumber: ${window.UI.esc(res.data.source.name)}</strong>
               <table class="table" style="margin-top:10px;">
                 <thead><tr><th>Sheet</th><th>Di App Lama</th><th>Ditambah</th><th>Diperbarui</th><th>Dilewati</th></tr></thead>
-                <tbody>
-                  ${Object.keys(rep).map(k => `<tr><td><strong>${k}</strong></td><td>${rep[k].source}</td><td style="color:var(--st-ok-tx);font-weight:700;">+${rep[k].inserted}</td><td>${rep[k].updated}</td><td>${rep[k].skipped}</td></tr>`).join('')}
-                </tbody>
+                <tbody>${Object.keys(rep).map(k => `<tr><td><strong>${k}</strong></td><td>${rep[k].source}</td><td style="color:var(--st-ok-tx);font-weight:700;">+${rep[k].inserted}</td><td>${rep[k].updated}</td><td>${rep[k].skipped}</td></tr>`).join('')}</tbody>
               </table>
-              ${(res.data.warnings || []).length ? `<div class="field-hint" style="margin-top:10px;">Catatan: ${res.data.warnings.map(window.UI.esc).join(' • ')}</div>` : ''}
-            </div>
-          `;
+            </div>`;
           if (!dryRun) { await window.Store.refreshAdmin(); window.UI.toast('Migrasi selesai & data diperbarui'); }
-        } catch (err) {
-          box.innerHTML = `<div class="login-error">${window.UI.esc(err.message)}</div>`;
-        }
+        } catch (err) { box.innerHTML = `<div class="login-error">${window.UI.esc(err.message)}</div>`; }
       }
       document.getElementById('btnMigDryRun').onclick = () => executeMig(true);
       document.getElementById('btnMigRun').onclick = () => executeMig(false);

@@ -1,7 +1,10 @@
 // ============================================================================
-// MAIN SPA ROUTER & INITIALIZER — 0MS NAVIGATION + SWR BACKGROUND SYNC
+// MAIN SPA ROUTER & INITIALIZER — 0MS NAVIGATION + DYNAMIC FAVICON/BRANDING
 // ============================================================================
 window.App = (function () {
+  const DEFAULT_FAVICON = document.getElementById('appFavicon') ? document.getElementById('appFavicon').href : '';
+  const DEFAULT_EMBLEM_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+
   const ADMIN_NAV = [
     { id: 'dashboard',     label: 'Dashboard',      icon: 'dashboard' },
     { id: 'events',        label: 'Event / Trip',   icon: 'events' },
@@ -17,11 +20,30 @@ window.App = (function () {
     { id: 'settings',      label: 'Pengaturan',     icon: 'settings' }
   ];
 
+  function applyBranding() {
+    const st = (window.appState && window.appState.settings) || {};
+    const favLink = document.getElementById('appFavicon');
+    if (favLink) {
+      favLink.href = st.Favicon_URL || DEFAULT_FAVICON;
+      favLink.type = st.Favicon_URL ? 'image/png' : 'image/svg+xml';
+    }
+    const emb = document.getElementById('pubBrandEmblem');
+    if (emb) {
+      emb.innerHTML = st.Favicon_URL
+        ? `<img src="${window.UI.esc(st.Favicon_URL)}" alt="Logo" />`
+        : DEFAULT_EMBLEM_SVG;
+    }
+    const brandName = st.Nama_Toko || 'Jastip by @anissafnr';
+    const pubBrand = document.getElementById('pubBrandName');
+    if (pubBrand) pubBrand.textContent = brandName;
+    const footBrand = document.getElementById('footerBrandName');
+    if (footBrand) footBrand.textContent = brandName;
+  }
+
   function parseRoute() {
     const raw = (window.location.hash || '#katalog').slice(1);
     const [route, qs] = raw.split('?');
-    const params = new URLSearchParams(qs || '');
-    return { route: route || 'katalog', params };
+    return { route: route || 'katalog', params: new URLSearchParams(qs || '') };
   }
 
   function renderSidebar(activeRoute) {
@@ -36,17 +58,14 @@ window.App = (function () {
     `).join('');
 
     nav.querySelectorAll('.nav-item').forEach(btn => {
-      btn.onclick = () => {
-        closeMobileSidebar();
-        window.location.hash = '#' + btn.dataset.route;
-      };
+      btn.onclick = () => { closeMobileSidebar(); window.location.hash = '#' + btn.dataset.route; };
     });
   }
 
   function syncTopEventDropdown() {
     const sel = document.getElementById('globalEventSelect');
     if (!sel) return;
-    sel.innerHTML = window.appState.events.map(e =>
+    sel.innerHTML = window.UI.sortDesc(window.appState.events).map(e =>
       `<option value="${e.ID_Event}" ${window.appState.selectedEventId === e.ID_Event ? 'selected' : ''}>${e.Status === 'Aktif' ? '● ' : ''}${window.UI.esc(e.Nama_Event)}</option>`
     ).join('');
   }
@@ -61,6 +80,8 @@ window.App = (function () {
     const pubShell = document.getElementById('publicShell');
     const loginShell = document.getElementById('loginShell');
     const adminShell = document.getElementById('adminShell');
+
+    applyBranding();
 
     if (route === 'katalog' || route === 'keunggulan') {
       pubShell.classList.remove('hidden');
@@ -80,7 +101,6 @@ window.App = (function () {
       return;
     }
 
-    // Protected Admin Routes
     if (!window.API.isDemoMode() && !window.API.getToken()) {
       window.location.hash = '#login';
       return;
@@ -118,14 +138,9 @@ window.App = (function () {
   }
 
   async function init() {
-    if (window.API.isDemoMode()) {
-      document.getElementById('demoBanner').classList.remove('hidden');
-    }
-
-    // Render instantly from LocalStorage SWR cache (0ms!)
+    if (window.API.isDemoMode()) document.getElementById('demoBanner').classList.remove('hidden');
     routeNow();
 
-    // Wire global listeners
     window.addEventListener('hashchange', routeNow);
     window.addEventListener('cart:updated', () => window.PublicPages.updateCartBars());
     document.getElementById('btnOpenCartTop').onclick = () => window.PublicPages.openCartModal();
@@ -145,11 +160,8 @@ window.App = (function () {
 
     document.getElementById('btnSyncNow').onclick = async () => {
       window.UI.toast('Menyinkronkan data terbaru...');
-      try {
-        await window.Store.refreshAdmin();
-        routeNow();
-        window.UI.toast('Data tersinkronisasi');
-      } catch (err) { window.UI.toast(err.message, 'err'); }
+      try { await window.Store.refreshAdmin(); routeNow(); window.UI.toast('Data tersinkronisasi'); }
+      catch (err) { window.UI.toast(err.message, 'err'); }
     };
 
     document.getElementById('btnAdminLogout').onclick = async () => {
@@ -160,18 +172,15 @@ window.App = (function () {
       window.location.hash = '#katalog';
     };
 
-    // Background SWR refresh without blocking UI
     if (!window.API.isDemoMode()) {
       try {
         if (window.API.getToken()) await window.Store.refreshAdmin();
         else await window.Store.refreshPublic();
         routeNow();
-      } catch (e) {
-        console.warn('Background sync skipped:', e.message);
-      }
+      } catch (e) { console.warn('Background sync skipped:', e.message); }
     }
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  return { routeNow, syncTopEventDropdown };
+  return { routeNow, syncTopEventDropdown, applyBranding, DEFAULT_FAVICON };
 })();

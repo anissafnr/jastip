@@ -1,10 +1,8 @@
 // ============================================================================
-// UI TOOLKIT — TOAST, MODAL/DRAWER, FORMATTERS, SVG ICONS
+// UI TOOLKIT — PAGINATION, DESC SORT, TOAST, MODAL, FORMATTERS, SVG ICONS
 // ============================================================================
 window.UI = (function () {
-  function rp(n) {
-    return 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID');
-  }
+  function rp(n) { return 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID'); }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -37,16 +35,11 @@ window.UI = (function () {
     ov.onclick = (e) => { if (e.target === ov) closeModal(); };
   }
 
-  function closeModal() {
-    document.getElementById('modalOverlay').classList.add('hidden');
-  }
+  function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
 
   function debounce(fn, wait = 180) {
     let t;
-    return function (...args) {
-      clearTimeout(t);
-      t = setTimeout(() => fn.apply(this, args), wait);
-    };
+    return function (...args) { clearTimeout(t); t = setTimeout(() => fn.apply(this, args), wait); };
   }
 
   function waLink(phone, text) {
@@ -64,6 +57,67 @@ window.UI = (function () {
     return `<span class="badge badge-act">${esc(s)}</span>`;
   }
 
+  // Sort DESC: konten terakhir diinput tampil paling atas
+  function sortDesc(arr) {
+    return [...(arr || [])].map((item, idx) => ({ item, idx })).sort((a, b) => {
+      const ta = a.item && a.item.Created_At ? Date.parse(a.item.Created_At) : NaN;
+      const tb = b.item && b.item.Created_At ? Date.parse(b.item.Created_At) : NaN;
+      if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return tb - ta;
+      if (!isNaN(ta) && isNaN(tb)) return -1;
+      if (isNaN(ta) && !isNaN(tb)) return 1;
+      return a.idx - b.idx; // pertahankan urutan terbaru (unshift) jika belum ada Created_At
+    }).map(x => x.item);
+  }
+
+  function paginate(list, currentPage = 1, pageSize = 10) {
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(Math.max(1, Number(currentPage) || 1), totalPages);
+    const startIdx = (page - 1) * pageSize;
+    const items = list.slice(startIdx, startIdx + pageSize);
+    return {
+      items, page, pageSize, total, totalPages,
+      start: total ? startIdx + 1 : 0,
+      end: Math.min(startIdx + pageSize, total)
+    };
+  }
+
+  function paginationHtml(meta, label = 'data', idAttr = 'pgWrap') {
+    if (!meta || meta.total === 0) return '';
+    const { page, totalPages, start, end, total } = meta;
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) pages.push(p);
+      else if (pages[pages.length - 1] !== '...') pages.push('...');
+    }
+    return `
+      <div class="pagination-bar" data-pg-wrap="${idAttr}">
+        <span>Menampilkan <strong>${start}–${end}</strong> dari <strong>${total}</strong> ${esc(label)}</span>
+        ${totalPages > 1 ? `
+          <div class="pagination-pages">
+            <button type="button" class="pg-btn" data-pg="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman Sebelumnya">&lsaquo;</button>
+            ${pages.map(p => p === '...'
+              ? `<span class="pg-ellipsis">&hellip;</span>`
+              : `<button type="button" class="pg-btn ${p === page ? 'active' : ''}" data-pg="${p}">${p}</button>`
+            ).join('')}
+            <button type="button" class="pg-btn" data-pg="${page + 1}" ${page >= totalPages ? 'disabled' : ''} aria-label="Halaman Berikutnya">&rsaquo;</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function bindPagination(containerEl, onChange) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll('.pg-btn[data-pg]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.disabled) return;
+        const nextPage = Number(btn.dataset.pg);
+        if (!isNaN(nextPage)) onChange(nextPage);
+      };
+    });
+  }
+
   const ICONS = {
     dashboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
     events: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
@@ -79,5 +133,5 @@ window.UI = (function () {
     settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
   };
 
-  return { rp, esc, toast, openModal, closeModal, debounce, waLink, statusBadge, ICONS };
+  return { rp, esc, toast, openModal, closeModal, debounce, waLink, statusBadge, sortDesc, paginate, paginationHtml, bindPagination, ICONS };
 })();

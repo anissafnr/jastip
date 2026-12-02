@@ -1,8 +1,9 @@
 // ============================================================================
-// PUBLIC PAGES: KATALOG PUBLIK (TANPA LOGIN) & HALAMAN LOGIN ADMIN
+// PUBLIC PAGES: KATALOG PUBLIK (PAGINATION + MORE MODAL + w_02 MOBILE) & LOGIN
 // ============================================================================
 window.PublicPages = (function () {
-  let pubFilter = { q: '', kategori: 'Semua', status: 'Semua', sort: 'default' };
+  let pubFilter = { q: '', kategori: 'Semua', status: 'Semua', sort: 'default', page: 1 };
+  const PAGE_SIZE = 12;
 
   function renderCatalog() {
     const main = document.getElementById('publicMain');
@@ -10,12 +11,13 @@ window.PublicPages = (function () {
     const activeEvent = st.events.find(e => e.Status === 'Aktif') || st.events[0] || {
       Nama_Event: 'Event Jastip Aktif', Lokasi: 'Venue Event', Tanggal: '-', Tutup_PO: ''
     };
-    const eventItems = (st.items || []).filter(it => !activeEvent.ID_Event || it.ID_Event === activeEvent.ID_Event);
+    const eventItems = window.UI.sortDesc(
+      (st.items || []).filter(it => !activeEvent.ID_Event || it.ID_Event === activeEvent.ID_Event)
+    );
     const categories = ['Semua', ...new Set(eventItems.map(i => i.Kategori).filter(Boolean))];
 
-    // Update branding & footer links
+    window.App.applyBranding();
     const brandName = (st.settings && st.settings.Nama_Toko) || 'Jastip by @anissafnr';
-    document.getElementById('pubBrandName').textContent = brandName;
     const waPhone = (st.settings && st.settings.WhatsApp) || '081293848450';
     const waHref = window.UI.waLink(waPhone, `Hai kak ${brandName}! Aku mau tanya jadwal & titip barang di ${activeEvent.Nama_Event} dong 💗`);
     document.getElementById('footerWaBtn').href = waHref;
@@ -33,14 +35,14 @@ window.PublicPages = (function () {
             <span><strong>Lokasi:</strong> ${window.UI.esc(activeEvent.Lokasi || '-')}</span>
             <span><strong>Tanggal:</strong> ${window.UI.esc(activeEvent.Tanggal || '-')}</span>
           </div>
-          <p class="text-sec" style="margin:0;font-size:14px;">
+          <p class="text-sec" style="margin:0;font-size:13.5px;">
             Layanan jastip resmi terpercaya belanja skincare, makeup, bundle promo pameran, dan produk eksklusif langsung dari venue tanpa antre panjang.
           </p>
         </div>
         <div class="hero-cta-box">
-          <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">Pesan &amp; Konsultasi</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">Pesan &amp; Konsultasi</div>
           <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-hero" style="width:100%;">Order via WhatsApp</a>
-          <p class="field-hint" style="margin-top:10px;">Fast response &bull; Pilih barang dari katalog lalu kirim list langsung via WhatsApp.</p>
+          <p class="field-hint" style="margin-top:8px;">Fast response &bull; Pilih barang dari katalog lalu kirim list langsung via WhatsApp.</p>
         </div>
       </section>
 
@@ -57,13 +59,17 @@ window.PublicPages = (function () {
           <option value="Tidak Available" ${pubFilter.status === 'Tidak Available' ? 'selected' : ''}>Tidak Available</option>
         </select>
         <select id="pubSortSelect" class="select" aria-label="Urutkan">
-          <option value="default" ${pubFilter.sort === 'default' ? 'selected' : ''}>Urutkan: Rekomendasi</option>
+          <option value="default" ${pubFilter.sort === 'default' ? 'selected' : ''}>Urutkan: Terbaru</option>
           <option value="low" ${pubFilter.sort === 'low' ? 'selected' : ''}>Harga Terendah</option>
           <option value="high" ${pubFilter.sort === 'high' ? 'selected' : ''}>Harga Tertinggi</option>
         </select>
       </section>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <div class="cat-chips-strip" id="pubCatChips" role="tablist" aria-label="Kategori Cepat">
+        ${categories.map(c => `<button type="button" class="cat-chip ${pubFilter.kategori === c ? 'active' : ''}" data-cat="${window.UI.esc(c)}">${window.UI.esc(c)}</button>`).join('')}
+      </div>
+
+      <div id="pubCatalogTop" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:6px;">
         <div style="font-size:12px;font-weight:700;letter-spacing:0.05em;color:var(--text-secondary);text-transform:uppercase;" id="pubResultCount">
           Katalog Produk
         </div>
@@ -71,31 +77,91 @@ window.PublicPages = (function () {
       </div>
 
       <div id="pubCatalogGrid" class="catalog-grid"></div>
+      <div id="pubCatalogPagination"></div>
 
       <section id="keunggulan" class="benefits-box">
-        <div class="brand-script" style="font-size:34px;">Kenapa Titip di Sini?</div>
-        <h2 class="h-serif" style="font-size:22px;margin-top:2px;">Keunggulan Jastip @anissafnr</h2>
+        <div class="brand-script" style="font-size:32px;">Kenapa Titip di Sini?</div>
+        <h2 class="h-serif" style="font-size:21px;margin-top:2px;">Keunggulan Jastip @anissafnr</h2>
         <div class="benefits-grid">
           <div class="benefit-item"><strong>100% Original</strong><p class="field-hint">Dibeli langsung dari official booth resmi pameran.</p></div>
           <div class="benefit-item"><strong>Packing Rapi</strong><p class="field-hint">Bubble wrap tebal &amp; kardus proteksi ekstra aman.</p></div>
           <div class="benefit-item"><strong>Pengiriman Cepat</strong><p class="field-hint">Pilihan COD venue maupun pengiriman ekspedisi H+1.</p></div>
-          <div class="benefit-item"><strong>Transparan &amp; Ramah</strong><p class="field-hint">Nota rincian jelas dalam teks WhatsApp &amp; PDF resmi.</p></div>
+          <div class="benefit-item"><strong>Transparan &amp; Ramah</strong><p class="field-hint">Nota rincian jelas dalam teks WhatsApp &amp; PDF/PNG resmi.</p></div>
         </div>
       </section>
     `;
 
     renderGridOnly(eventItems);
 
-    const onSearch = window.UI.debounce((val) => { pubFilter.q = val; renderGridOnly(eventItems); }, 150);
+    const onSearch = window.UI.debounce((val) => { pubFilter.q = val; pubFilter.page = 1; renderGridOnly(eventItems); }, 150);
     document.getElementById('pubSearchInput').oninput = (e) => onSearch(e.target.value);
-    document.getElementById('pubCatSelect').onchange = (e) => { pubFilter.kategori = e.target.value; renderGridOnly(eventItems); };
-    document.getElementById('pubStatusSelect').onchange = (e) => { pubFilter.status = e.target.value; renderGridOnly(eventItems); };
-    document.getElementById('pubSortSelect').onchange = (e) => { pubFilter.sort = e.target.value; renderGridOnly(eventItems); };
+    document.getElementById('pubCatSelect').onchange = (e) => {
+      pubFilter.kategori = e.target.value; pubFilter.page = 1;
+      syncCategoryChips(); renderGridOnly(eventItems);
+    };
+    document.getElementById('pubStatusSelect').onchange = (e) => { pubFilter.status = e.target.value; pubFilter.page = 1; renderGridOnly(eventItems); };
+    document.getElementById('pubSortSelect').onchange = (e) => { pubFilter.sort = e.target.value; pubFilter.page = 1; renderGridOnly(eventItems); };
+
+    document.querySelectorAll('#pubCatChips .cat-chip').forEach(ch => {
+      ch.onclick = () => {
+        pubFilter.kategori = ch.dataset.cat; pubFilter.page = 1;
+        document.getElementById('pubCatSelect').value = pubFilter.kategori;
+        syncCategoryChips(); renderGridOnly(eventItems);
+      };
+    });
+
+    function syncCategoryChips() {
+      document.querySelectorAll('#pubCatChips .cat-chip').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.cat === pubFilter.kategori);
+      });
+    }
+
     updateCartBars();
+  }
+
+  function openProductDetailModal(item) {
+    const avail = item.Status === 'Available';
+    const imgBlock = item.URL_Gambar
+      ? `<div style="background:var(--surface-ivory);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;max-height:360px;">
+           <img src="${window.UI.esc(item.URL_Gambar)}" alt="${window.UI.esc(item.Nama)}" style="max-height:330px;width:auto;max-width:100%;object-fit:contain;border-radius:10px;" />
+         </div>`
+      : '';
+
+    window.UI.openModal(
+      'Detail Barang Katalog',
+      `${imgBlock}
+       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+         ${window.UI.statusBadge(item.Status)}
+         ${item.Kategori ? `<span class="badge badge-act">${window.UI.esc(item.Kategori)}</span>` : ''}
+         ${item.Tipe_AddOn ? `<span class="badge badge-warn">${window.UI.esc(item.Tipe_AddOn)}</span>` : ''}
+       </div>
+       <div class="field-hint" style="margin-bottom:4px;">Kode: <strong>${window.UI.esc(item.Kode || '-')}</strong>${item.Berat_gram ? ` &bull; Berat: ${item.Berat_gram} gr` : ''}</div>
+       <h3 class="h-serif" style="font-size:21px;margin-bottom:8px;">${window.UI.esc(item.Nama)}</h3>
+       <div class="h-serif tabular" style="font-size:24px;color:var(--primary-dark);margin-bottom:14px;">${window.UI.rp(item.Harga_Satuan)}</div>
+       <div class="card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+         <div class="field-label" style="margin-bottom:4px;">Keterangan Produk</div>
+         <p style="margin:0;white-space:pre-wrap;font-size:14px;color:var(--text-secondary);">${window.UI.esc(item.Keterangan || 'Tidak ada keterangan tambahan.')}</p>
+       </div>
+       <p class="field-hint" style="margin-top:10px;">Harga di atas adalah harga barang (belum termasuk fee jastip).</p>`,
+      `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Tutup</button>
+       <button type="button" class="btn ${avail ? 'btn-hero' : 'btn-light'} btn-sm" id="btnAddDetailCart" ${avail ? '' : 'disabled'}>
+         ${avail ? 'Titip Sekarang' : 'Stok Habis'}
+       </button>`
+    );
+
+    const addBtn = document.getElementById('btnAddDetailCart');
+    if (addBtn && avail) {
+      addBtn.onclick = () => {
+        window.Store.addToCart(item);
+        window.UI.toast(`"${item.Nama}" ditambahkan ke daftar titipan`);
+        window.UI.closeModal();
+      };
+    }
   }
 
   function renderGridOnly(sourceItems) {
     const grid = document.getElementById('pubCatalogGrid');
+    const pgEl = document.getElementById('pubCatalogPagination');
     const q = pubFilter.q.trim().toLowerCase();
     let list = sourceItems.filter(it => {
       if (pubFilter.kategori !== 'Semua' && it.Kategori !== pubFilter.kategori) return false;
@@ -106,15 +172,21 @@ window.PublicPages = (function () {
     if (pubFilter.sort === 'low') list = [...list].sort((a, b) => a.Harga_Satuan - b.Harga_Satuan);
     if (pubFilter.sort === 'high') list = [...list].sort((a, b) => b.Harga_Satuan - a.Harga_Satuan);
 
+    const paged = window.UI.paginate(list, pubFilter.page, PAGE_SIZE);
+    pubFilter.page = paged.page;
+
     document.getElementById('pubResultCount').textContent = `KATALOG PRODUK (${list.length} ITEM DITEMUKAN)`;
 
-    if (!list.length) {
-      grid.innerHTML = `<div class="card form-full" style="grid-column:1/-1;text-align:center;padding:40px;"><p class="text-sec">Tidak ada barang yang cocok dengan filter pencarian.</p></div>`;
+    if (!paged.items.length) {
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;padding:40px;"><p class="text-sec">Tidak ada barang yang cocok dengan filter pencarian.</p></div>`;
+      pgEl.innerHTML = '';
       return;
     }
 
-    grid.innerHTML = list.map(it => {
+    grid.innerHTML = paged.items.map(it => {
       const avail = it.Status === 'Available';
+      const desc = String(it.Keterangan || '').trim();
+      const isLongText = desc.length > 48 || String(it.Nama || '').length > 46 || desc.includes('\n');
       const imgHtml = it.URL_Gambar
         ? `<img src="${window.UI.esc(it.URL_Gambar)}" alt="${window.UI.esc(it.Nama)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
            <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(it.Kategori || 'Produk')}</small></div>`
@@ -122,23 +194,38 @@ window.PublicPages = (function () {
 
       return `
         <article class="prod-card">
-          <div class="prod-img-wrap">
+          <div class="prod-img-wrap btn-open-detail" data-id="${window.UI.esc(it.ID_Item)}" title="Lihat detail barang">
             ${imgHtml}
             <div class="prod-status-pos">${window.UI.statusBadge(it.Status)}</div>
             ${it.Kategori ? `<span class="prod-cat-pos">${window.UI.esc(it.Kategori)}</span>` : ''}
           </div>
           <div class="prod-body">
             <div class="prod-code">${window.UI.esc(it.Kode || '')}${it.Tipe_AddOn ? ' &bull; ' + window.UI.esc(it.Tipe_AddOn) : ''}</div>
-            <h3 class="prod-title">${window.UI.esc(it.Nama)}</h3>
-            ${it.Keterangan ? `<p class="prod-desc">${window.UI.esc(it.Keterangan)}</p>` : ''}
+            <h3 class="prod-title btn-open-detail" data-id="${window.UI.esc(it.ID_Item)}">${window.UI.esc(it.Nama)}</h3>
+            ${desc ? `<p class="prod-desc">${window.UI.esc(desc)}</p>` : ''}
+            ${isLongText ? `<button type="button" class="btn-more-inline btn-open-detail" data-id="${window.UI.esc(it.ID_Item)}">More &rsaquo;</button>` : ''}
             <div class="prod-price tabular">${window.UI.rp(it.Harga_Satuan)}</div>
-            <button type="button" class="btn ${avail ? 'btn-primary' : 'btn-light'} btn-sm btn-add-cart" data-id="${window.UI.esc(it.ID_Item)}" ${avail ? '' : 'disabled'}>
+            <button type="button" class="btn ${avail ? 'btn-hero' : 'btn-light'} btn-sm btn-add-cart" data-id="${window.UI.esc(it.ID_Item)}" ${avail ? '' : 'disabled'}>
               ${avail ? 'Titip Sekarang' : 'Stok Habis'}
             </button>
           </div>
         </article>
       `;
     }).join('');
+
+    pgEl.innerHTML = window.UI.paginationHtml(paged, 'produk', 'pubCatalog');
+    window.UI.bindPagination(pgEl, (nextPg) => {
+      pubFilter.page = nextPg;
+      renderGridOnly(sourceItems);
+      document.getElementById('pubCatalogTop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    grid.querySelectorAll('.btn-open-detail').forEach(el => {
+      el.onclick = () => {
+        const item = sourceItems.find(x => x.ID_Item === el.dataset.id);
+        if (item) openProductDetailModal(item);
+      };
+    });
 
     grid.querySelectorAll('.btn-add-cart').forEach(btn => {
       btn.onclick = () => {
@@ -162,7 +249,7 @@ window.PublicPages = (function () {
     if (qty > 0 && !document.getElementById('publicShell').classList.contains('hidden')) {
       bar.classList.remove('hidden');
       document.getElementById('floatCartCount').textContent = `${qty} Barang Dipilih`;
-      document.getElementById('floatCartTotal').textContent = `Estimasi barang: ${window.UI.rp(total)}`;
+      document.getElementById('floatCartTotal').textContent = `Estimasi: ${window.UI.rp(total)}`;
     } else {
       bar.classList.add('hidden');
     }
@@ -249,8 +336,7 @@ window.PublicPages = (function () {
       const errBox = document.getElementById('loginErrorBox');
       const btn = document.getElementById('btnLoginSubmit');
       errBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Memverifikasi...';
+      btn.disabled = true; btn.textContent = 'Memverifikasi...';
 
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPass').value;
@@ -272,8 +358,7 @@ window.PublicPages = (function () {
         errBox.textContent = err.message || 'Email atau kata sandi salah.';
         errBox.classList.remove('hidden');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Masuk ke Dashboard →';
+        btn.disabled = false; btn.textContent = 'Masuk ke Dashboard →';
       }
     };
   }
