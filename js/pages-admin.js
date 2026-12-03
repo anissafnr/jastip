@@ -283,7 +283,7 @@ window.AdminPages = (function () {
         </div>
         <div class="page-actions">
           <a href="#impor-excel" class="btn btn-light btn-sm">Impor Excel</a>
-          <button type="button" class="btn btn-hero btn-sm" id="btnAddItem">+ Tambah Barang</button>
+          <a href="#item-form" class="btn btn-hero btn-sm">+ Tambah Barang</a>
         </div>
       </div>
 
@@ -346,7 +346,7 @@ window.AdminPages = (function () {
                     <span class="slider"></span>
                   </label>
                 </td>
-                <td><button type="button" class="btn btn-light btn-xs btn-edit-item" data-id="${i.ID_Item}">Ubah</button></td>
+                <td><a href="#item-form?id=${encodeURIComponent(i.ID_Item)}" class="btn btn-light btn-xs">Ubah</a></td>
               </tr>`;
             }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada barang di event ini.</td></tr>'}
           </tbody>
@@ -371,7 +371,7 @@ window.AdminPages = (function () {
         };
       });
 
-      document.querySelectorAll('.btn-edit-item').forEach(b => b.onclick = () => openItemModal(window.appState.items.find(x => x.ID_Item === b.dataset.id)));
+
       document.querySelectorAll('.chk-item').forEach(cb => {
         cb.onchange = () => { cb.checked ? selectedItemIds.add(cb.dataset.id) : selectedItemIds.delete(cb.dataset.id); updateBulkBar(); };
       });
@@ -391,7 +391,7 @@ window.AdminPages = (function () {
     drawTable();
     document.getElementById('catAdminSearch').oninput = window.UI.debounce(() => { pgState.catalog = 1; drawTable(); }, 150);
     document.getElementById('catAdminStatus').onchange = () => { pgState.catalog = 1; drawTable(); };
-    document.getElementById('btnAddItem').onclick = () => openItemModal(null);
+
     document.getElementById('btnBulkAvail').onclick = () => batchUpdateItems('Available');
     document.getElementById('btnBulkOff').onclick = () => batchUpdateItems('Tidak Available');
     document.getElementById('btnBulkDel').onclick = async () => {
@@ -416,94 +416,502 @@ window.AdminPages = (function () {
     }
   }
 
-  function openItemModal(item) {
-    const d = item || {
-      ID_Event: currentEventId(), Kode: 'JXB-' + String(window.appState.items.length + 1).padStart(3, '0'),
-      Nama: '', Kategori: 'Skincare', Harga_Satuan: 0, Berat_gram: 100, Tipe_AddOn: '', Status: 'Available', URL_Gambar: '', Keterangan: ''
+  function renderItemForm(editId) {
+    const main = document.getElementById('adminMain');
+    const existing = editId ? window.appState.items.find(x => x.ID_Item === editId) : null;
+    const isEdit = !!existing;
+    const origSavedUrl = existing ? (existing.URL_Gambar || '') : '';
+    let lastTempUploadedUrl = '';
+
+    const draft = existing ? Object.assign({}, existing) : {
+      ID_Item: '',
+      ID_Event: currentEventId(),
+      Kode: 'JXB-' + String(window.appState.items.length + 1).padStart(3, '0'),
+      Nama: '',
+      Kategori: 'Skincare',
+      Harga_Satuan: 120000,
+      Berat_gram: 120,
+      Tipe_AddOn: '',
+      Status: 'Available',
+      URL_Gambar: '',
+      Keterangan: ''
     };
-    window.UI.openModal(
-      item ? 'Ubah Barang Katalog' : 'Tambah Barang Katalog',
-      `<form id="itemForm" class="form-grid">
-        <div><label class="field-label">Kode Barang *</label><input name="Kode" class="input" required value="${window.UI.esc(d.Kode)}" /></div>
-        <div><label class="field-label">Kategori / Brand</label><input name="Kategori" class="input" value="${window.UI.esc(d.Kategori)}" placeholder="Skincare / Makeup / Parfum" /></div>
-        <div class="form-full"><label class="field-label">Nama Barang *</label><input name="Nama" class="input" required value="${window.UI.esc(d.Nama)}" /></div>
-        <div><label class="field-label">Harga Satuan (Rp) *</label><input name="Harga_Satuan" id="inHargaItem" type="number" min="0" class="input" required value="${d.Harga_Satuan}" /></div>
-        <div><label class="field-label">Berat (gram)</label><input name="Berat_gram" id="inBeratItem" type="number" min="0" class="input" value="${d.Berat_gram}" /><div class="field-hint">&gt;400gr otomatis kena add-on berat</div></div>
-        <div><label class="field-label">Add-on Khusus</label>
-          <select name="Tipe_AddOn" id="inAddonItem" class="select">
-            <option value="" ${!d.Tipe_AddOn ? 'selected' : ''}>Tanpa Add-on</option>
-            <option value="Bundling" ${d.Tipe_AddOn === 'Bundling' ? 'selected' : ''}>Bundling / Big1</option>
-            <option value="Flash Sale" ${d.Tipe_AddOn === 'Flash Sale' ? 'selected' : ''}>Flash Sale</option>
-          </select>
-        </div>
-        <div><label class="field-label">Status Ketersediaan</label>
-          <select name="Status" class="select">
-            <option value="Available" ${d.Status === 'Available' ? 'selected' : ''}>Available</option>
-            <option value="Tidak Available" ${d.Status === 'Tidak Available' ? 'selected' : ''}>Tidak Available</option>
-          </select>
-        </div>
-        <div class="form-full card-ivory" style="padding:12px;border-radius:12px;border:1px solid var(--border);">
-          <div style="font-size:12px;color:var(--text-secondary);">Simulasi Fee Jastip Otomatis: <strong id="liveItemFee" style="color:var(--primary);">Rp0</strong></div>
-        </div>
-        <div class="form-full">
-          <label class="field-label">Gambar Produk (Unggah ke Drive / Tempel URL)</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input name="URL_Gambar" id="inUrlGambar" class="input" style="flex:1;" value="${window.UI.esc(d.URL_Gambar)}" placeholder="https://..." />
-            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Foto<input type="file" id="inFileGambar" accept="image/*" hidden /></label>
+
+    const rules = (window.appState.feeRules || []).filter(r => r.Aktif !== 'Tidak');
+    const flashRule = rules.find(r => r.Jenis === 'AddOn' && String(r.Label).toLowerCase().includes('flash')) || { Nilai: 5000 };
+    const bundleRule = rules.find(r => r.Jenis === 'AddOn' && (String(r.Label).toLowerCase().includes('bundling') || String(r.Label).toLowerCase().includes('big1'))) || { Nilai: 3000 };
+    const weightRule = rules.find(r => r.Jenis === 'AddOn' && (String(r.Label).toLowerCase().includes('400') || String(r.Label).toLowerCase().includes('berat'))) || { Nilai: 3000 };
+    const popularCats = ['Skincare', 'Makeup', 'Fragrance', 'Exclusive', 'Bodycare'];
+
+    main.innerHTML = `
+      <div class="breadcrumb">
+        <a href="#dashboard">Portal Admin</a> <span>&rsaquo;</span>
+        <a href="#katalog-admin">Katalog Barang</a> <span>&rsaquo;</span>
+        <span>${isEdit ? 'Edit Barang' : 'Tambah Barang Baru'}</span>
+      </div>
+
+      <div class="page-head">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span class="badge badge-act">${isEdit ? 'Edit Produk Katalog' : 'Produk Baru Event'}</span>
+            <span class="field-hint" id="ifSkuBadge" style="margin:0;">SKU: ${window.UI.esc(draft.Kode)}</span>
           </div>
-          <div class="field-hint" id="imgUploadHint">Gambar otomatis dikompres &lt;1MB. Rasio non-1:1 tampil utuh tanpa tercrop di katalog publik.</div>
+          <h1 class="h-serif">Form ${isEdit ? 'Edit' : 'Tambah'} Produk Titipan</h1>
+          <p>Lengkapi spesifikasi produk, foto, estimasi berat, dan kalkulasi fee jastip otomatis sebelum dipublikasikan ke katalog.</p>
         </div>
-        <div class="form-full"><label class="field-label">Keterangan</label><textarea name="Keterangan" class="textarea" style="min-height:76px;" placeholder="Varian, shade, atau lokasi booth">${window.UI.esc(d.Keterangan)}</textarea></div>
-      </form>`,
-      `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
-       <button type="button" class="btn btn-hero btn-sm" id="btnSaveItem">Simpan Barang</button>`
-    );
+        <div class="page-actions">
+          <button type="button" class="btn btn-light btn-sm" id="btnCancelItemForm">Batal / Kembali</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSaveItemDraft">Simpan sebagai Draf</button>
+          <button type="button" class="btn btn-hero btn-sm" id="btnPublishItem">Publikasikan ke Katalog</button>
+        </div>
+      </div>
 
-    function updFee() {
-      const f = window.Store.computeUnitFee(document.getElementById('inHargaItem').value, document.getElementById('inBeratItem').value, document.getElementById('inAddonItem').value);
-      document.getElementById('liveItemFee').textContent = window.UI.rp(f.totalUnitFee) + ` (Dasar ${window.UI.rp(f.baseFee)} + Add-on ${window.UI.rp(f.addOnFee)})`;
+      <div class="item-form-layout">
+        <!-- LEFT COLUMN: FORM SECTIONS (W-07) -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+
+          <!-- SECTION 1: INFORMASI DASAR -->
+          <div class="card">
+            <div class="section-head-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">${window.UI.ICONS.catalog}</div>
+                <div>
+                  <h3 class="h-serif" style="font-size:17px;">Informasi Dasar Produk &amp; Event</h3>
+                  <div class="field-hint" style="margin:0;">Korelasi event trip dan klasifikasi metadata produk</div>
+                </div>
+              </div>
+              <span class="badge badge-ok" id="ifEventStateBadge">Event Terpilih</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-full">
+                <label class="field-label" for="ifEvent">Event / Trip Terkait *</label>
+                <select id="ifEvent" class="select">
+                  ${window.UI.sortDesc(window.appState.events).map(e => `<option value="${e.ID_Event}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)} (${window.UI.esc(e.Status)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-full">
+                <label class="field-label" for="ifNama">Nama Lengkap Produk *</label>
+                <input id="ifNama" class="input" value="${window.UI.esc(draft.Nama)}" placeholder="Contoh: Somethinc Calm Down Skinpair Barrier Serum 50ml" />
+              </div>
+              <div>
+                <label class="field-label" for="ifKode">Kode Barang / SKU *</label>
+                <input id="ifKode" class="input" value="${window.UI.esc(draft.Kode)}" placeholder="JXB-001" />
+              </div>
+              <div>
+                <label class="field-label" for="ifKategori">Kategori / Brand</label>
+                <input id="ifKategori" class="input" value="${window.UI.esc(draft.Kategori)}" placeholder="Skincare / Makeup / Parfum" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                  ${popularCats.map(c => `<button type="button" class="chip-var if-cat-pick" data-cat="${c}">${c}</button>`).join('')}
+                </div>
+              </div>
+              <div class="form-full">
+                <label class="field-label" for="ifKet">Deskripsi &amp; Instruksi Khusus Booth</label>
+                <textarea id="ifKet" class="textarea" placeholder="Tulis shade, varian, lokasi booth, atau catatan belanja untuk pelanggan &amp; runner...">${window.UI.esc(draft.Keterangan)}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: FOTO PRODUK & PRATINJAU -->
+          <div class="card">
+            <div class="section-head-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </div>
+                <div>
+                  <h3 class="h-serif" style="font-size:17px;">Foto Produk Katalog</h3>
+                  <div class="field-hint" style="margin:0;">Gambar otomatis tampil utuh (fit-to-content) tanpa tercrop. Gambar lama otomatis dihapus dari Drive saat diganti.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-preview-stage">
+              <div class="upload-photo-box" id="ifPhotoBox">
+                <span class="photo-main-tag">Foto Utama</span>
+                <img id="ifPhotoPreview" class="${draft.URL_Gambar ? '' : 'hidden'}" src="${window.UI.esc(draft.URL_Gambar)}" alt="Pratinjau Foto Produk" />
+                <div id="ifPhotoEmpty" class="${draft.URL_Gambar ? 'hidden' : ''}" style="text-align:center;color:var(--text-muted);font-size:12px;">
+                  <div style="font-family:var(--font-script);font-size:26px;color:var(--primary);">Jastip</div>
+                  Belum ada foto
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-hero btn-sm" style="cursor:pointer;">
+                    Unggah Foto Produk
+                    <input type="file" id="ifPhotoFile" accept="image/*" hidden />
+                  </label>
+                  <button type="button" class="btn btn-danger btn-sm ${draft.URL_Gambar ? '' : 'hidden'}" id="btnRemoveItemPhoto">Hapus Foto</button>
+                </div>
+                <div>
+                  <label class="field-hint" for="ifUrlGambar" style="display:block;margin-bottom:4px;">Atau tempel URL gambar langsung:</label>
+                  <input id="ifUrlGambar" class="input" style="min-height:38px;" value="${window.UI.esc(draft.URL_Gambar)}" placeholder="https://..." />
+                </div>
+                <div class="field-hint" id="ifUploadStatus">Otomatis dikompres &lt;1MB ke folder Katalog_Gambar Google Drive.</div>
+              </div>
+            </div>
+
+            <div class="tips-atelier-box">
+              <strong>Tips Kurasi Visual Atelier:</strong> Gunakan foto produk yang jelas atau foto pricetag resmi di booth venue. Bila Anda mengganti foto, file foto sebelumnya di Google Drive akan langsung dibersihkan otomatis saat disimpan.
+            </div>
+          </div>
+
+          <!-- SECTION 3: KALKULASI HARGA & FEE JASTIP OTOMATIS -->
+          <div class="card">
+            <div class="section-head-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">${window.UI.ICONS.fee}</div>
+                <div>
+                  <h3 class="h-serif" style="font-size:17px;">Kalkulasi Harga &amp; Fee Jastip Otomatis</h3>
+                  <div class="field-hint" style="margin:0;">Harga barang tampil di katalog publik; fee jastip dihitung otomatis dari menu Kelola Fee</div>
+                </div>
+              </div>
+              <span class="badge badge-act">Smart Fee Engine</span>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="ifHarga">Harga Barang / Promo Venue (IDR) *</label>
+                <input id="ifHarga" type="number" min="0" class="input" value="${draft.Harga_Satuan}" />
+                <div class="field-hint">Harga asli barang di booth (belum termasuk fee jastip).</div>
+              </div>
+              <div class="card-ivory" style="padding:12px 14px;border-radius:14px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;">
+                <div class="field-hint" style="margin:0;">Rincian Fee Otomatis per Unit:</div>
+                <div style="font-weight:700;font-size:15px;margin-top:4px;" id="ifFeeFormulaTxt">Rp0</div>
+              </div>
+            </div>
+
+            <div class="formula-summary-box">
+              <div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);">Harga Tayang di Katalog Publik</div>
+                <div class="h-serif tabular" style="font-size:26px;color:var(--text-primary);" id="ifPublicPriceBig">Rp0</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--primary-dark);">Estimasi Profit Fee / Unit</div>
+                <div class="h-serif tabular" style="font-size:22px;color:var(--primary);" id="ifUnitProfitBig">+Rp0</div>
+                <div class="field-hint" style="margin:0;" id="ifBuyerTotalSub">Est. bayar pembeli: Rp0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 4: SPESIFIKASI BERAT & ADD-ON VENUE -->
+          <div class="card">
+            <div class="section-head-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">${window.UI.ICONS.shipping}</div>
+                <div>
+                  <h3 class="h-serif" style="font-size:17px;">Spesifikasi Berat &amp; Aturan Add-on Venue</h3>
+                  <div class="field-hint" style="margin:0;">Manajemen kapasitas bagasi koper dan tambahan biaya handling</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="ifBerat">Estimasi Berat Barang (Gram)</label>
+                <input id="ifBerat" type="number" min="0" class="input" value="${draft.Berat_gram}" />
+                <div class="field-hint">Berat &gt;400gr otomatis menambah add-on berat (+${window.UI.rp(weightRule.Nilai)}).</div>
+              </div>
+              <div>
+                <label class="field-label" for="ifStatus">Status Ketersediaan Venue</label>
+                <select id="ifStatus" class="select">
+                  <option value="Available" ${draft.Status === 'Available' ? 'selected' : ''}>Available (Tersedia)</option>
+                  <option value="Tidak Available" ${draft.Status !== 'Available' ? 'selected' : ''}>Tidak Available / Draf</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <label class="field-label">Aturan Tambahan &amp; Handling Logistik Khusus</label>
+              <div class="addon-cards-grid">
+                <label class="addon-opt-card ${!draft.Tipe_AddOn ? 'selected' : ''}" data-addon-card="">
+                  <input type="radio" name="ifAddonRadio" value="" ${!draft.Tipe_AddOn ? 'checked' : ''} />
+                  <div>
+                    <strong style="font-size:13px;">Reguler (Tanpa Add-on)</strong>
+                    <div class="field-hint" style="margin:2px 0 0;">Mengikuti tarif tier harga standar</div>
+                  </div>
+                </label>
+                <label class="addon-opt-card ${draft.Tipe_AddOn === 'Flash Sale' ? 'selected' : ''}" data-addon-card="Flash Sale">
+                  <input type="radio" name="ifAddonRadio" value="Flash Sale" ${draft.Tipe_AddOn === 'Flash Sale' ? 'checked' : ''} />
+                  <div>
+                    <strong style="font-size:13px;">Flash Sale (+${window.UI.rp(flashRule.Nilai)})</strong>
+                    <div class="field-hint" style="margin:2px 0 0;">Antrean jam flash sale terbatas di booth</div>
+                  </div>
+                </label>
+                <label class="addon-opt-card ${draft.Tipe_AddOn === 'Bundling' ? 'selected' : ''}" data-addon-card="Bundling">
+                  <input type="radio" name="ifAddonRadio" value="Bundling" ${draft.Tipe_AddOn === 'Bundling' ? 'checked' : ''} />
+                  <div>
+                    <strong style="font-size:13px;">Bundling / Big1 (+${window.UI.rp(bundleRule.Nilai)})</strong>
+                    <div class="field-hint" style="margin:2px 0 0;">Paket promo bundling atau buy 1 get 1</div>
+                  </div>
+                </label>
+                <div class="addon-opt-card" id="ifWeightAutoCard">
+                  <input type="checkbox" id="ifWeightAutoChk" disabled />
+                  <div>
+                    <strong style="font-size:13px;">Berat &gt; 400gr (+${window.UI.rp(weightRule.Nilai)})</strong>
+                    <div class="field-hint" style="margin:2px 0 0;" id="ifWeightAutoHint">Aktif otomatis saat berat di atas 400 gram</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE CARD PREVIEW + RINGKASAN MARGIN & TRIP (W-07) -->
+        <div class="item-preview-col">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 class="h-serif" style="font-size:17px;">Live Card Preview</h3>
+              <span class="badge badge-act">Catalog View</span>
+            </div>
+            <div id="ifLiveCardMount"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+              <div>
+                <strong style="font-size:13px;">Ketersediaan di Venue</strong>
+                <div class="field-hint" style="margin:0;">Bisa di-toggle sewaktu-waktu saat event</div>
+              </div>
+              <label class="switch" aria-label="Toggle Ketersediaan Venue">
+                <input type="checkbox" id="ifStatusQuickToggle" ${draft.Status === 'Available' ? 'checked' : ''} />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card card-ivory">
+            <h3 class="h-serif" style="font-size:17px;margin-bottom:10px;">Ringkasan Margin &amp; Trip</h3>
+            <div class="margin-row"><span class="text-sec">Event Aktif</span><strong id="rmEventName">-</strong></div>
+            <div class="margin-row"><span class="text-sec">Margin Fee / Unit</span><strong class="tabular" style="color:var(--primary);" id="rmUnitFee">Rp0</strong></div>
+            <div class="margin-row">
+              <span class="text-sec">Proyeksi Kuota 20 Unit</span>
+              <div style="text-align:right;"><strong class="tabular" id="rmProj20">Rp0</strong><div class="field-hint" style="margin:0;">Potensi Fee</div></div>
+            </div>
+            <div class="margin-row"><span class="text-sec">Beban Bagasi (20 Unit)</span><strong class="tabular" id="rmBag20">0 kg</strong></div>
+
+            <div style="margin-top:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+                <span>Beban Bagasi Koper Trip Terpakai</span>
+                <strong class="tabular" id="rmTripBagLabel">0 / 50 kg</strong>
+              </div>
+              <div class="prog-track"><div class="prog-fill" id="rmTripBagBar" style="width:0%;"></div></div>
+            </div>
+
+            <div id="ifQcBox" class="qc-box qc-warn"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    function readDraftFromInputs() {
+      draft.ID_Event = document.getElementById('ifEvent').value;
+      draft.Nama = document.getElementById('ifNama').value;
+      draft.Kode = document.getElementById('ifKode').value.toUpperCase();
+      draft.Kategori = document.getElementById('ifKategori').value;
+      draft.Keterangan = document.getElementById('ifKet').value;
+      draft.URL_Gambar = document.getElementById('ifUrlGambar').value.trim();
+      draft.Harga_Satuan = Math.max(0, Number(document.getElementById('ifHarga').value) || 0);
+      draft.Berat_gram = Math.max(0, Number(document.getElementById('ifBerat').value) || 0);
+      draft.Status = document.getElementById('ifStatus').value;
+      const checkedRadio = main.querySelector('input[name="ifAddonRadio"]:checked');
+      draft.Tipe_AddOn = checkedRadio ? checkedRadio.value : '';
     }
-    updFee();
-    ['inHargaItem', 'inBeratItem', 'inAddonItem'].forEach(id => document.getElementById(id).oninput = updFee);
 
-    document.getElementById('inFileGambar').onchange = async (e) => {
+    function syncAllPreviews() {
+      readDraftFromInputs();
+      const ev = eventById(draft.ID_Event);
+      const fee = window.Store.computeUnitFee(draft.Harga_Satuan, draft.Berat_gram, draft.Tipe_AddOn);
+      const avail = draft.Status === 'Available';
+      const kuotaKg = Math.max(1, Number(ev.Kuota_Bagasi) || 50);
+
+      // Update header badges
+      document.getElementById('ifSkuBadge').textContent = 'SKU: ' + (draft.Kode || '-');
+      document.getElementById('ifEventStateBadge').textContent = ev.Status || 'Event';
+
+      // Update Photo Preview box
+      const pImg = document.getElementById('ifPhotoPreview');
+      const pEmpty = document.getElementById('ifPhotoEmpty');
+      const rmBtn = document.getElementById('btnRemoveItemPhoto');
+      if (draft.URL_Gambar) {
+        pImg.src = draft.URL_Gambar;
+        pImg.classList.remove('hidden');
+        pEmpty.classList.add('hidden');
+        rmBtn.classList.remove('hidden');
+      } else {
+        pImg.classList.add('hidden');
+        pEmpty.classList.remove('hidden');
+        rmBtn.classList.add('hidden');
+      }
+
+      // Update Fee Formula Summary
+      document.getElementById('ifFeeFormulaTxt').textContent =
+        `Fee Dasar ${window.UI.rp(fee.baseFee)} + Add-on ${window.UI.rp(fee.addOnFee)} = ${window.UI.rp(fee.totalUnitFee)}`;
+      document.getElementById('ifPublicPriceBig').textContent = window.UI.rp(draft.Harga_Satuan);
+      document.getElementById('ifUnitProfitBig').textContent = '+' + window.UI.rp(fee.totalUnitFee);
+      document.getElementById('ifBuyerTotalSub').textContent = 'Est. bayar pembeli: ' + window.UI.rp(draft.Harga_Satuan + fee.totalUnitFee);
+
+      // Update Add-on cards & auto-weight card
+      main.querySelectorAll('.addon-opt-card[data-addon-card]').forEach(card => {
+        card.classList.toggle('selected', card.dataset.addonCard === draft.Tipe_AddOn);
+      });
+      const isHeavy = draft.Berat_gram > 400;
+      document.getElementById('ifWeightAutoChk').checked = isHeavy;
+      document.getElementById('ifWeightAutoCard').classList.toggle('auto-active', isHeavy);
+      document.getElementById('ifWeightAutoHint').textContent = isHeavy
+        ? `Aktif otomatis (${draft.Berat_gram} gr > 400 gr)`
+        : 'Aktif otomatis saat berat di atas 400 gram';
+
+      // Sync quick toggle switch
+      document.getElementById('ifStatusQuickToggle').checked = avail;
+
+      // Update Live Card Preview
+      const imgBlock = draft.URL_Gambar
+        ? `<img src="${window.UI.esc(draft.URL_Gambar)}" alt="${window.UI.esc(draft.Nama || 'Preview')}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+           <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`
+        : `<div class="prod-placeholder"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`;
+
+      document.getElementById('ifLiveCardMount').innerHTML = `
+        <article class="prod-card" style="max-width:290px;margin:0 auto;">
+          <div class="prod-img-wrap" style="cursor:default;">
+            ${imgBlock}
+            <div class="prod-status-pos">${window.UI.statusBadge(draft.Status)}</div>
+            ${draft.Kategori ? `<span class="prod-cat-pos">${window.UI.esc(draft.Kategori)}</span>` : ''}
+          </div>
+          <div class="prod-body">
+            <div class="prod-code">${window.UI.esc(draft.Kode || 'SKU-BARU')}${draft.Tipe_AddOn ? ' &bull; ' + window.UI.esc(draft.Tipe_AddOn) : ''}${isHeavy ? ' &bull; >400gr' : ''}</div>
+            <h3 class="prod-title" style="cursor:default;">${window.UI.esc(draft.Nama || 'Nama Produk Akan Tampil Di Sini')}</h3>
+            ${draft.Keterangan ? `<p class="prod-desc">${window.UI.esc(draft.Keterangan)}</p>` : ''}
+            <div class="prod-price tabular">${window.UI.rp(draft.Harga_Satuan)}</div>
+            <button type="button" class="btn ${avail ? 'btn-hero' : 'btn-light'} btn-sm" disabled style="opacity:1;">
+              ${avail ? 'Titip Sekarang' : 'Stok Habis'}
+            </button>
+          </div>
+        </article>
+      `;
+
+      // Update Ringkasan Margin & Trip
+      document.getElementById('rmEventName').textContent = ev.Nama_Event || '-';
+      document.getElementById('rmUnitFee').textContent = window.UI.rp(fee.totalUnitFee);
+      document.getElementById('rmProj20').textContent = window.UI.rp(fee.totalUnitFee * 20);
+      const bag20Kg = (draft.Berat_gram * 20) / 1000;
+      const pct20 = Math.min(100, (bag20Kg / kuotaKg) * 100);
+      document.getElementById('rmBag20').textContent = `${bag20Kg.toFixed(1)} kg (${pct20.toFixed(1)}% Limit)`;
+
+      // Total berat seluruh pesanan aktif pada event ini
+      const evOrderIds = new Set(window.appState.orders.filter(o => o.ID_Event === draft.ID_Event).map(o => o.ID_Order));
+      const usedGrams = window.appState.orderItems
+        .filter(oi => evOrderIds.has(oi.ID_Order))
+        .reduce((s, oi) => s + (Number(oi.Berat_Snapshot) || 0) * (Number(oi.Qty) || 1), 0);
+      const usedKg = usedGrams / 1000;
+      const usedPct = Math.min(100, (usedKg / kuotaKg) * 100);
+      document.getElementById('rmTripBagLabel').textContent = `${usedKg.toFixed(1)} kg / ${kuotaKg} kg`;
+      document.getElementById('rmTripBagBar').style.width = `${usedPct.toFixed(1)}%`;
+
+      // Status Validasi QC
+      const missing = [];
+      if (!draft.Nama.trim()) missing.push('Nama Produk');
+      if (!draft.Kode.trim()) missing.push('Kode/SKU');
+      if (!draft.Harga_Satuan || draft.Harga_Satuan <= 0) missing.push('Harga Barang');
+      const qcBox = document.getElementById('ifQcBox');
+      if (!missing.length) {
+        qcBox.className = 'qc-box qc-ok';
+        qcBox.innerHTML = `<div><strong>STATUS VALIDASI QC: SIAP</strong><div>Semua parameter wajib lengkap${draft.URL_Gambar ? ' &amp; foto produk siap dipublikasikan.' : ' (foto bersifat opsional).'}</div></div>`;
+      } else {
+        qcBox.className = 'qc-box qc-warn';
+        qcBox.innerHTML = `<div><strong>PERLU DILENGKAPI</strong><div>Isi kolom wajib: ${missing.join(', ')}.</div></div>`;
+      }
+    }
+
+    syncAllPreviews();
+
+    // Input listeners
+    ['ifEvent', 'ifNama', 'ifKode', 'ifKategori', 'ifKet', 'ifUrlGambar', 'ifHarga', 'ifBerat', 'ifStatus'].forEach(id => {
+      document.getElementById(id).oninput = syncAllPreviews;
+      document.getElementById(id).onchange = syncAllPreviews;
+    });
+    main.querySelectorAll('input[name="ifAddonRadio"]').forEach(r => r.onchange = syncAllPreviews);
+    main.querySelectorAll('.if-cat-pick').forEach(ch => {
+      ch.onclick = () => { document.getElementById('ifKategori').value = ch.dataset.cat; syncAllPreviews(); };
+    });
+    document.getElementById('ifStatusQuickToggle').onchange = (e) => {
+      document.getElementById('ifStatus').value = e.target.checked ? 'Available' : 'Tidak Available';
+      syncAllPreviews();
+    };
+
+    // Upload Photo with automatic cleanup of discarded temporary uploads
+    document.getElementById('ifPhotoFile').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const hint = document.getElementById('imgUploadHint');
-      hint.textContent = 'Mengompres & mengunggah gambar...';
+      const stEl = document.getElementById('ifUploadStatus');
+      stEl.textContent = 'Mengompres & mengunggah gambar ke Drive...';
       try {
         const comp = await window.API.compressImage(file);
         if (window.API.isDemoMode()) {
-          document.getElementById('inUrlGambar').value = comp.base64;
-          hint.textContent = 'Foto siap (pratinjau lokal).';
+          document.getElementById('ifUrlGambar').value = comp.base64;
+          stEl.textContent = 'Foto siap (pratinjau lokal).';
         } else {
-          const res = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: comp.fileName, folderType: 'katalog' });
-          document.getElementById('inUrlGambar').value = res.data.url;
-          hint.textContent = 'Berhasil diunggah ke Google Drive!';
+          const res = await window.API.post('uploadImage', {
+            base64: comp.base64,
+            mimeType: comp.mimeType,
+            fileName: comp.fileName,
+            folderType: 'katalog',
+            replaceTempUrl: lastTempUploadedUrl || ''
+          });
+          lastTempUploadedUrl = res.data.url;
+          document.getElementById('ifUrlGambar').value = res.data.url;
+          stEl.textContent = 'Foto berhasil diunggah ke Drive! (Foto lama akan otomatis dihapus saat disimpan).';
         }
-      } catch (err) { hint.textContent = 'Gagal unggah: ' + err.message; }
+        syncAllPreviews();
+      } catch (err) {
+        stEl.textContent = 'Gagal unggah: ' + err.message;
+        window.UI.toast('Gagal unggah foto: ' + err.message, 'err');
+      }
     };
 
-    document.getElementById('btnSaveItem').onclick = () => {
-      const fd = Object.fromEntries(new FormData(document.getElementById('itemForm')));
-      if (!fd.Nama.trim() || !fd.Kode.trim()) return window.UI.toast('Kode & Nama barang wajib diisi', 'err');
-      const payload = Object.assign({}, d, fd, {
-        ID_Item: d.ID_Item || ('ITM-' + Date.now().toString().slice(-6)),
-        ID_Event: d.ID_Event || currentEventId(),
-        Harga_Satuan: Number(fd.Harga_Satuan) || 0,
-        Berat_gram: Number(fd.Berat_gram) || 0,
-        Created_At: d.Created_At || new Date().toISOString()
+    document.getElementById('btnRemoveItemPhoto').onclick = () => {
+      const cur = document.getElementById('ifUrlGambar').value.trim();
+      if (lastTempUploadedUrl && cur === lastTempUploadedUrl && !window.API.isDemoMode()) {
+        window.API.post('deleteDriveFile', { url: lastTempUploadedUrl }).catch(() => {});
+        lastTempUploadedUrl = '';
+      }
+      document.getElementById('ifUrlGambar').value = '';
+      document.getElementById('ifPhotoFile').value = '';
+      document.getElementById('ifUploadStatus').textContent = 'Foto dihapus dari formulir (akan dibersihkan di Drive saat disimpan).';
+      syncAllPreviews();
+    };
+
+    document.getElementById('btnCancelItemForm').onclick = () => {
+      if (lastTempUploadedUrl && lastTempUploadedUrl !== origSavedUrl && !window.API.isDemoMode()) {
+        window.API.post('deleteDriveFile', { url: lastTempUploadedUrl }).catch(() => {});
+      }
+      window.location.hash = '#katalog-admin';
+    };
+
+    async function submitItemForm(forceStatus) {
+      readDraftFromInputs();
+      if (forceStatus) draft.Status = forceStatus;
+      if (!draft.Nama.trim() || !draft.Kode.trim()) {
+        return window.UI.toast('Kode/SKU dan Nama Barang wajib diisi', 'err');
+      }
+      const payload = Object.assign({}, draft, {
+        ID_Item: draft.ID_Item || ('ITM-' + Date.now().toString().slice(-6)),
+        ID_Event: draft.ID_Event || currentEventId(),
+        Created_At: draft.Created_At || new Date().toISOString()
       });
+
+      // Optimistic local state update
       const idx = window.appState.items.findIndex(x => x.ID_Item === payload.ID_Item);
       if (idx >= 0) window.appState.items[idx] = payload;
       else window.appState.items.unshift(payload);
       window.Store.persistLocal();
-      window.UI.closeModal();
+      lastTempUploadedUrl = ''; // now owned by saved record
       pgState.catalog = 1;
-      renderCatalogAdmin();
-      window.UI.toast('Barang katalog disimpan');
+      window.UI.toast(forceStatus === 'Tidak Available' ? 'Disimpan sebagai draf' : 'Produk dipublikasikan ke katalog');
+      window.location.hash = '#katalog-admin';
+
       window.API.post('saveItem', payload).catch(err => window.UI.toast('Gagal sync server: ' + err.message, 'err'));
-    };
+    }
+
+    document.getElementById('btnSaveItemDraft').onclick = () => submitItemForm('Tidak Available');
+    document.getElementById('btnPublishItem').onclick = () => submitItemForm(draft.Status === 'Tidak Available' ? 'Available' : draft.Status);
   }
 
   // ==========================================================================
@@ -958,9 +1366,10 @@ window.AdminPages = (function () {
           qrUrlEl.value = comp.base64;
           hint.textContent = 'QR khusus siap digunakan (pratinjau lokal).';
         } else {
-          const res = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qr_' + Date.now() + '.png', folderType: 'katalog' });
+          const res = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qr_' + Date.now() + '.png', folderType: 'katalog', replaceTempUrl: qrUrlEl.dataset.tempUrl || '' });
+          qrUrlEl.dataset.tempUrl = res.data.url;
           qrUrlEl.value = res.data.url;
-          hint.textContent = 'QR khusus berhasil diunggah ke Drive!';
+          hint.textContent = 'QR khusus berhasil diunggah ke Drive! (QR lama akan dihapus otomatis saat disimpan).';
         }
         syncQrPrev();
       } catch (err) { hint.textContent = 'Gagal unggah QR: ' + err.message; }
@@ -1378,7 +1787,7 @@ window.AdminPages = (function () {
                 </div>
                 ${rawQrUrl ? `
                   <div class="invoice-qr-box">
-                    <img id="invoiceQrImg" src="${window.UI.esc(rawQrUrl)}" alt="${window.UI.esc(qrLabel)}" crossorigin="anonymous" />
+                    <img id="invoiceQrImg" src="${window.UI.esc(rawQrUrl)}" alt="${window.UI.esc(qrLabel)}" referrerpolicy="no-referrer" />
                     <div class="invoice-qr-label">${window.UI.esc(qrLabel)}</div>
                   </div>
                 ` : `
@@ -1393,11 +1802,20 @@ window.AdminPages = (function () {
         </div>
       `;
 
-      // Pre-resolve QR image as data URI agar html2canvas PNG tidak terkena CORS taint
+      // Pre-resolve QR image sebagai data URI via Apps Script (bebas CORS untuk preview & PNG)
       if (rawQrUrl) {
+        const imgEl = document.getElementById('invoiceQrImg');
+        if (imgEl) {
+          imgEl.onerror = async () => {
+            if (imgEl.dataset.retried) return;
+            imgEl.dataset.retried = '1';
+            const fallbackUri = await window.API.resolveSafeDataUri(rawQrUrl);
+            if (fallbackUri && fallbackUri.startsWith('data:image/')) imgEl.src = fallbackUri;
+          };
+        }
         window.API.resolveSafeDataUri(rawQrUrl).then(safeUri => {
           const img = document.getElementById('invoiceQrImg');
-          if (img && safeUri) img.src = safeUri;
+          if (img && safeUri && safeUri.startsWith('data:image/')) img.src = safeUri;
         });
       }
 
@@ -1720,7 +2138,8 @@ window.AdminPages = (function () {
           const comp = await window.API.compressImage(file, 256, 0.9);
           if (window.API.isDemoMode()) favUrlEl.value = comp.base64;
           else {
-            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'favicon_' + Date.now() + '.png', folderType: 'katalog' });
+            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'favicon_' + Date.now() + '.png', folderType: 'katalog', replaceTempUrl: favUrlEl.dataset.tempUrl || '' });
+            favUrlEl.dataset.tempUrl = up.data.url;
             favUrlEl.value = up.data.url;
           }
           favPrevEl.src = favUrlEl.value;
@@ -1740,7 +2159,8 @@ window.AdminPages = (function () {
           const comp = await window.API.compressImage(file, 800, 0.9);
           if (window.API.isDemoMode()) qrisUrlEl.value = comp.base64;
           else {
-            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qris_standar_' + Date.now() + '.png', folderType: 'katalog' });
+            const up = await window.API.post('uploadImage', { base64: comp.base64, mimeType: comp.mimeType, fileName: 'qris_standar_' + Date.now() + '.png', folderType: 'katalog', replaceTempUrl: qrisUrlEl.dataset.tempUrl || '' });
+            qrisUrlEl.dataset.tempUrl = up.data.url;
             qrisUrlEl.value = up.data.url;
           }
           syncQris();
@@ -1886,7 +2306,7 @@ window.AdminPages = (function () {
   }
 
   return {
-    renderDashboard, renderEvents, renderCatalogAdmin, renderImportExcel,
+    renderDashboard, renderEvents, renderCatalogAdmin, renderItemForm, renderImportExcel,
     renderMembers, renderOrders, renderOrderForm, renderPayments,
     renderShipping, renderInvoices, renderFeeRules, renderTemplateNota, renderSettings
   };

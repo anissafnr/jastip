@@ -50,7 +50,7 @@ window.App = (function () {
     const unpaid = window.appState.orders.filter(o => (!window.appState.selectedEventId || o.ID_Event === window.appState.selectedEventId) && o.Status_Bayar !== 'Lunas').length;
     const nav = document.getElementById('adminSidebarNav');
     nav.innerHTML = ADMIN_NAV.map(item => `
-      <button type="button" class="nav-item ${activeRoute === item.id || (activeRoute === 'order-form' && item.id === 'orders') ? 'active' : ''}" data-route="${item.id}">
+      <button type="button" class="nav-item ${activeRoute === item.id || (activeRoute === 'order-form' && item.id === 'orders') || (activeRoute === 'item-form' && item.id === 'katalog-admin') ? 'active' : ''}" data-route="${item.id}">
         ${window.UI.ICONS[item.icon] || ''}
         <span>${item.label}</span>
         ${item.id === 'payments' && unpaid > 0 ? `<span class="nav-badge">${unpaid}</span>` : ''}
@@ -123,6 +123,7 @@ window.App = (function () {
       case 'dashboard':     window.AdminPages.renderDashboard(); break;
       case 'events':        window.AdminPages.renderEvents(); break;
       case 'katalog-admin': window.AdminPages.renderCatalogAdmin(); break;
+      case 'item-form':     window.AdminPages.renderItemForm(params.get('id')); break;
       case 'impor-excel':   window.AdminPages.renderImportExcel(); break;
       case 'members':       window.AdminPages.renderMembers(); break;
       case 'orders':        window.AdminPages.renderOrders(); break;
