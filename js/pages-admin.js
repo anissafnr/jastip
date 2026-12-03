@@ -171,52 +171,312 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 2. KELOLA EVENT / TRIP (PAGINATION + DESC)
+  // 2. KELOLA EVENT / TRIP (DESAIN W-05 + VALIDASI RELASI & HAPUS CASCADE)
   // ==========================================================================
+  let evFilter = { status: 'Semua', q: '' };
+
+  function makeEventMonogram(ev) {
+    const clean = String(ev.Nama_Event || ev.ID_Event || 'EV').replace(/[^A-Za-z0-9\s]/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 3) return (parts[0][0] + parts[1][0] + parts[2][0]).toUpperCase();
+    if (parts.length === 2) return (parts[0].slice(0, 2) + parts[1][0]).toUpperCase();
+    return clean.slice(0, 3).toUpperCase();
+  }
+
   function renderEvents() {
     const main = document.getElementById('adminMain');
-    const events = window.UI.sortDesc(window.appState.events);
-    const paged = window.UI.paginate(events, pgState.events, 8);
-    pgState.events = paged.page;
+    const allEvents = window.UI.sortDesc(window.appState.events);
+
+    const activeEvents = allEvents.filter(e => e.Status === 'Aktif');
+    const draftEvents  = allEvents.filter(e => e.Status === 'Draft');
+    const doneEvents   = allEvents.filter(e => e.Status === 'Selesai');
+    const mainLiveEv   = activeEvents[0] || null;
+
+    const totalOmzetAll = allEvents.reduce((sum, ev) => {
+      const evOmz = window.appState.orders
+        .filter(o => o.ID_Event === ev.ID_Event)
+        .reduce((s, o) => s + Number(o.Total_Harga || 0), 0);
+      return sum + evOmz;
+    }, 0);
+    const avgOmzet = allEvents.length ? totalOmzetAll / allEvents.length : 0;
 
     main.innerHTML = `
+      <div class="breadcrumb">
+        <a href="#dashboard">Portal Admin</a> <span>&rsaquo;</span>
+        <span>Event / Trip</span>
+      </div>
+
       <div class="page-head">
         <div>
-          <h1 class="h-serif">Manajemen Event / Trip</h1>
-          <p>Kelola jadwal event jastip (diurutkan terbaru). Satu event berstatus <strong>Aktif</strong> tampil di katalog publik.</p>
+          <h1 class="h-serif">Manajemen Event / Trip Belanja</h1>
+          <p>Kelola jadwal trip jastip, kuota bagasi koper, status pameran, serta data katalog &amp; omzet per event.</p>
         </div>
-        <button type="button" class="btn btn-hero btn-sm" id="btnAddEvent">+ Tambah Event Baru</button>
+        <div class="page-actions">
+          <button type="button" class="btn btn-light btn-sm" id="btnExportEvents">Ekspor Jadwal (.xlsx)</button>
+          <button type="button" class="btn btn-hero btn-sm" id="btnAddEvent">+ Tambah Event Baru</button>
+        </div>
       </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Event</th><th>Lokasi</th><th>Tanggal &amp; Tutup PO</th><th>Status</th><th>Barang</th><th>Omzet</th><th>Aksi</th></tr></thead>
-            <tbody>
-              ${paged.items.map(ev => {
-                const cnt = window.appState.items.filter(i => i.ID_Event === ev.ID_Event).length;
-                const omz = window.appState.orders.filter(o => o.ID_Event === ev.ID_Event).reduce((s, o) => s + Number(o.Total_Harga || 0), 0);
-                return `<tr>
-                  <td><strong>${window.UI.esc(ev.Nama_Event)}</strong><div class="field-hint">${window.UI.esc(ev.ID_Event)}</div></td>
-                  <td>${window.UI.esc(ev.Lokasi || '-')}</td>
-                  <td>${window.UI.esc(ev.Tanggal || '-')}<div class="field-hint">${ev.Tutup_PO ? 'Tutup PO: ' + window.UI.esc(ev.Tutup_PO) : ''}</div></td>
-                  <td>${window.UI.statusBadge(ev.Status)}</td>
-                  <td>${cnt} item</td>
-                  <td class="tabular"><strong>${window.UI.rp(omz)}</strong></td>
-                  <td><button type="button" class="btn btn-light btn-xs btn-edit-ev" data-id="${ev.ID_Event}">Ubah</button></td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
+
+      <!-- 3 KPI CARDS (W-05) -->
+      <div class="kpi-grid-3">
+        <div class="kpi-card-w05">
+          <div class="kpi-w05-top">
+            <div>
+              <div class="kpi-label">LIVE EXHIBITION</div>
+              <div class="kpi-val tabular">${activeEvents.length} Event Aktif</div>
+            </div>
+            <div class="kpi-w05-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+          </div>
+          <div class="kpi-live-pill">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text-primary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span class="live-dot" style="${mainLiveEv ? '' : 'background:var(--text-muted);'}"></span>
+              ${window.UI.esc(mainLiveEv ? mainLiveEv.Nama_Event : 'Belum ada event aktif')}
+            </span>
+            <span class="text-muted" style="white-space:nowrap;">${window.UI.esc(mainLiveEv ? (mainLiveEv.Tanggal || '') : '')}</span>
+          </div>
         </div>
+
+        <div class="kpi-card-w05">
+          <div class="kpi-w05-top">
+            <div>
+              <div class="kpi-label">KALENDER KURASI</div>
+              <div class="kpi-val tabular">${allEvents.length} Trip Terjadwal</div>
+            </div>
+            <div class="kpi-w05-icon">${window.UI.ICONS.events}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text-secondary);">
+            <span>${activeEvents.length} Aktif &bull; ${draftEvents.length} Draft &bull; ${doneEvents.length} Selesai</span>
+          </div>
+        </div>
+
+        <div class="kpi-card-w05">
+          <div class="kpi-w05-top">
+            <div>
+              <div class="kpi-label">AKUMULASI OMZET</div>
+              <div class="kpi-val tabular" style="color:var(--primary-dark);">${window.UI.rp(totalOmzetAll)}</div>
+            </div>
+            <div class="kpi-w05-icon">${window.UI.ICONS.payments}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text-secondary);">
+            <span>Rata-rata Penjualan:</span>
+            <strong class="tabular" style="color:var(--text-primary);">${window.UI.rp(avgOmzet)} / event</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTER PILLS & SEARCH BAR (W-05) -->
+      <div class="ev-toolbar-card">
+        <div class="ev-filter-pills" id="evStatusPills">
+          <button type="button" class="ev-pill-btn ${evFilter.status === 'Semua' ? 'active' : ''}" data-st="Semua">Semua (${allEvents.length})</button>
+          <button type="button" class="ev-pill-btn ${evFilter.status === 'Aktif' ? 'active' : ''}" data-st="Aktif">Berjalan / Aktif (${activeEvents.length})</button>
+          <button type="button" class="ev-pill-btn ${evFilter.status === 'Draft' ? 'active' : ''}" data-st="Draft">Draft / Akan Datang (${draftEvents.length})</button>
+          <button type="button" class="ev-pill-btn ${evFilter.status === 'Selesai' ? 'active' : ''}" data-st="Selesai">Selesai (${doneEvents.length})</button>
+        </div>
+        <div style="flex:0 1 280px;width:100%;">
+          <input id="evSearchInput" class="input" style="min-height:38px;" placeholder="Cari nama event, kode, atau lokasi..." value="${window.UI.esc(evFilter.q)}" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap" id="evTableWrap"></div>
         <div id="eventsPg"></div>
       </div>
     `;
-    const pgBox = document.getElementById('eventsPg');
-    pgBox.innerHTML = window.UI.paginationHtml(paged, 'event', 'events');
-    window.UI.bindPagination(pgBox, p => { pgState.events = p; renderEvents(); });
+
+    function drawEventsTable() {
+      const q = (evFilter.q || '').trim().toLowerCase();
+      const filtered = allEvents.filter(ev => {
+        if (evFilter.status !== 'Semua' && ev.Status !== evFilter.status) return false;
+        if (q && !(String(ev.Nama_Event).toLowerCase().includes(q) || String(ev.ID_Event).toLowerCase().includes(q) || String(ev.Lokasi).toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const paged = window.UI.paginate(filtered, pgState.events, 8);
+      pgState.events = paged.page;
+
+      document.getElementById('evTableWrap').innerHTML = `
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nama Event &amp; Kode</th>
+              <th>Lokasi &amp; Venue</th>
+              <th>Jadwal &amp; Tutup PO</th>
+              <th>Status Trip</th>
+              <th>Katalog &amp; Bagasi</th>
+              <th>Pesanan &amp; Omzet</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${paged.items.length ? paged.items.map(ev => {
+              const evItems = window.appState.items.filter(i => i.ID_Event === ev.ID_Event);
+              const evOrds  = window.appState.orders.filter(o => o.ID_Event === ev.ID_Event);
+              const evOrdIdSet = new Set(evOrds.map(o => o.ID_Order));
+              const usedGrams = window.appState.orderItems
+                .filter(oi => evOrdIdSet.has(oi.ID_Order))
+                .reduce((s, oi) => s + (Number(oi.Berat_Snapshot) || 0) * (Number(oi.Qty) || 1), 0);
+              const usedKg = usedGrams / 1000;
+              const kuotaKg = Math.max(1, Number(ev.Kuota_Bagasi) || 50);
+              const bagPct = Math.min(100, (usedKg / kuotaKg) * 100);
+              const omz = evOrds.reduce((s, o) => s + Number(o.Total_Harga || 0), 0);
+              const mono = makeEventMonogram(ev);
+              const monoCls = ev.Status === 'Aktif' ? 'ev-monogram-live' : (ev.Status === 'Selesai' ? 'ev-monogram-done' : '');
+              const statusHtml = ev.Status === 'Aktif'
+                ? '<span class="badge badge-act">&bull; AKTIF (LIVE)</span>'
+                : (ev.Status === 'Selesai' ? '<span class="badge badge-ok">SELESAI</span>' : '<span class="badge badge-ship">DRAFT</span>');
+
+              return `<tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:11px;">
+                    <div class="ev-monogram ${monoCls}">${window.UI.esc(mono)}</div>
+                    <div>
+                      <strong>${window.UI.esc(ev.Nama_Event)}</strong>
+                      <div class="field-hint">#${window.UI.esc(ev.ID_Event)}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>${window.UI.esc(ev.Lokasi || '-')}</td>
+                <td>
+                  <div style="font-weight:500;">${window.UI.esc(ev.Tanggal || '-')}</div>
+                  ${ev.Tutup_PO ? `<div class="field-hint" style="color:${ev.Status === 'Aktif' ? '#9B2C2C' : 'var(--text-muted)'};">Tutup PO: ${window.UI.esc(ev.Tutup_PO)}</div>` : ''}
+                </td>
+                <td>${statusHtml}</td>
+                <td>
+                  <strong style="font-size:13px;">${evItems.length} Barang</strong>
+                  <div class="ev-bag-bar"><div class="ev-bag-fill" style="width:${bagPct.toFixed(1)}%;"></div></div>
+                  <div class="field-hint" style="margin:0;">Bagasi: ${usedKg.toFixed(1)} / ${kuotaKg} kg</div>
+                </td>
+                <td>
+                  <div class="tabular" style="font-family:var(--font-serif);font-weight:700;font-size:15px;">${window.UI.rp(omz)}</div>
+                  <div class="field-hint">${evOrds.length} Pesanan</div>
+                </td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-light btn-xs btn-edit-ev" data-id="${window.UI.esc(ev.ID_Event)}">Ubah</button>
+                  <button type="button" class="btn btn-danger btn-xs btn-del-ev" data-id="${window.UI.esc(ev.ID_Event)}">Hapus</button>
+                </td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada event yang cocok dengan filter.</td></tr>'}
+          </tbody>
+        </table>
+      `;
+
+      const pgBox = document.getElementById('eventsPg');
+      pgBox.innerHTML = window.UI.paginationHtml(paged, 'trip belanja', 'events');
+      window.UI.bindPagination(pgBox, p => { pgState.events = p; drawEventsTable(); });
+
+      main.querySelectorAll('.btn-edit-ev').forEach(b => {
+        b.onclick = () => openEventModal(window.appState.events.find(e => e.ID_Event === b.dataset.id));
+      });
+      main.querySelectorAll('.btn-del-ev').forEach(b => {
+        b.onclick = () => openDeleteEventModal(window.appState.events.find(e => e.ID_Event === b.dataset.id));
+      });
+    }
+
+    drawEventsTable();
+
+    main.querySelectorAll('#evStatusPills .ev-pill-btn').forEach(btn => {
+      btn.onclick = () => {
+        evFilter.status = btn.dataset.st;
+        pgState.events = 1;
+        main.querySelectorAll('#evStatusPills .ev-pill-btn').forEach(x => x.classList.toggle('active', x.dataset.st === evFilter.status));
+        drawEventsTable();
+      };
+    });
+    document.getElementById('evSearchInput').oninput = window.UI.debounce((e) => {
+      evFilter.q = e.target.value;
+      pgState.events = 1;
+      drawEventsTable();
+    }, 150);
 
     document.getElementById('btnAddEvent').onclick = () => openEventModal(null);
-    main.querySelectorAll('.btn-edit-ev').forEach(b => b.onclick = () => openEventModal(window.appState.events.find(e => e.ID_Event === b.dataset.id)));
+    document.getElementById('btnExportEvents').onclick = () => {
+      if (!window.XLSX) return window.UI.toast('Library Excel sedang dimuat...', 'warn');
+      const rows = allEvents.map(ev => {
+        const cntItems = window.appState.items.filter(i => i.ID_Event === ev.ID_Event).length;
+        const ords = window.appState.orders.filter(o => o.ID_Event === ev.ID_Event);
+        return {
+          ID_Event: ev.ID_Event, Nama_Event: ev.Nama_Event, Lokasi: ev.Lokasi,
+          Tanggal: ev.Tanggal, Tutup_PO: ev.Tutup_PO, Status: ev.Status,
+          Kuota_Bagasi_kg: ev.Kuota_Bagasi, Jumlah_Barang: cntItems,
+          Jumlah_Pesanan: ords.length,
+          Total_Omzet: ords.reduce((s, o) => s + Number(o.Total_Harga || 0), 0)
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Jadwal_Event');
+      XLSX.writeFile(wb, 'Jadwal_Event_Jastip_anissafnr.xlsx');
+      window.UI.toast('Jadwal Event (.xlsx) diunduh');
+    };
+  }
+
+  function openDeleteEventModal(ev) {
+    if (!ev) return;
+    const relItems = window.appState.items.filter(i => i.ID_Event === ev.ID_Event);
+    const relOrders = window.appState.orders.filter(o => o.ID_Event === ev.ID_Event);
+    const relOrderIdSet = new Set(relOrders.map(o => o.ID_Order));
+    const relOrderItems = window.appState.orderItems.filter(oi => relOrderIdSet.has(oi.ID_Order));
+    const relDriveFiles = relItems.filter(i => i.URL_Gambar).length
+      + relOrders.filter(o => o.QR_Code_URL).length
+      + relOrders.filter(o => o.Link_Bukti).length;
+
+    const hasRelations = relItems.length > 0 || relOrders.length > 0 || relOrderItems.length > 0;
+
+    const bodyHtml = hasRelations ? `
+      <div class="danger-warning-box">
+        <strong>Peringatan: Event ini masih memiliki data terkait!</strong>
+        <p style="margin:6px 0 0;">Menghapus event <strong>${window.UI.esc(ev.Nama_Event)}</strong> (${window.UI.esc(ev.ID_Event)}) akan <strong>menghapus permanen seluruh data yang mengacu ke event ini</strong>:</p>
+        <ul>
+          ${relItems.length ? `<li><strong>${relItems.length} Barang Katalog</strong> di menu Katalog Barang</li>` : ''}
+          ${relOrders.length ? `<li><strong>${relOrders.length} Pesanan Jastip</strong> (beserta rekap pembayaran, pengiriman &amp; nota)</li>` : ''}
+          ${relOrderItems.length ? `<li><strong>${relOrderItems.length} Rincian Item Pesanan</strong> (OrderItems)</li>` : ''}
+          ${relDriveFiles ? `<li><strong>${relDriveFiles} Berkas Foto/QR/Bukti</strong> di Google Drive akan ikut dipindahkan ke Trash</li>` : ''}
+        </ul>
+      </div>
+      <p class="field-hint" style="margin-top:12px;">Tindakan ini tidak dapat dibatalkan setelah disetujui. Pastikan Anda sudah mengekspor laporan Excel jika data masih diperlukan.</p>
+    ` : `
+      <p style="margin:0;">Anda yakin ingin menghapus event <strong>${window.UI.esc(ev.Nama_Event)}</strong> (${window.UI.esc(ev.ID_Event)})?</p>
+      <p class="field-hint" style="margin-top:8px;">Hasil pemeriksaan relasi: Tidak ada katalog barang maupun pesanan yang mengacu ke event ini.</p>
+    `;
+
+    window.UI.openModal(
+      hasRelations ? 'Konfirmasi Hapus Event & Data Terkait' : 'Hapus Event / Trip',
+      bodyHtml,
+      `<button type="button" class="btn btn-light btn-sm" onclick="UI.closeModal()">Batal</button>
+       <button type="button" class="btn btn-danger-solid btn-sm" id="btnConfirmCascadeDelEv">
+         ${hasRelations ? 'Ya, Hapus Event & Semua Data Terkait' : 'Ya, Hapus Event'}
+       </button>`
+    );
+
+    document.getElementById('btnConfirmCascadeDelEv').onclick = () => {
+      const id = ev.ID_Event;
+      // 1. Optimistic Cascade Delete di appState (0ms!)
+      window.appState.events = window.appState.events.filter(e => e.ID_Event !== id);
+      window.appState.items = window.appState.items.filter(i => i.ID_Event !== id);
+      window.appState.orders = window.appState.orders.filter(o => o.ID_Event !== id);
+      window.appState.orderItems = window.appState.orderItems.filter(oi => !relOrderIdSet.has(oi.ID_Order));
+
+      // Jika event yang dihapus sedang terpilih di topbar, pindah ke event aktif/terbaru berikutnya
+      if (window.appState.selectedEventId === id) {
+        const nextAct = window.appState.events.find(e => e.Status === 'Aktif') || window.appState.events[0];
+        window.appState.selectedEventId = nextAct ? nextAct.ID_Event : '';
+      }
+
+      window.Store.persistLocal();
+      window.UI.closeModal();
+      window.App.syncTopEventDropdown();
+      renderEvents();
+      window.UI.toast(hasRelations
+        ? `Event & ${relItems.length} barang, ${relOrders.length} pesanan dihapus`
+        : 'Event berhasil dihapus'
+      );
+
+      // 2. Sinkronisasi Cascade Delete ke Backend GAS
+      window.API.post('deleteEvent', { ID_Event: id, cascade: true }).catch(err => {
+        window.UI.toast('Gagal sync hapus di server: ' + err.message, 'err');
+      });
+    };
   }
 
   function openEventModal(ev) {
@@ -293,6 +553,7 @@ window.AdminPages = (function () {
           <button type="button" class="btn btn-sm btn-light" id="btnBulkAvail">Set Available</button>
           <button type="button" class="btn btn-sm btn-light" id="btnBulkOff">Set Tidak Available</button>
           <button type="button" class="btn btn-sm btn-danger" id="btnBulkDel">Hapus</button>
+          <button type="button" class="btn btn-sm btn-ghost" style="color:var(--champagne);" id="btnBulkClear">Batal Pilih</button>
         </div>
       </div>
 
@@ -322,7 +583,7 @@ window.AdminPages = (function () {
       document.getElementById('catAdminTable').innerHTML = `
         <table class="table">
           <thead><tr>
-            <th style="width:36px;"><input type="checkbox" id="chkAllItems" /></th>
+            <th style="width:36px;"><input type="checkbox" id="chkAllItems" ${paged.items.length > 0 && paged.items.every(i => selectedItemIds.has(i.ID_Item)) ? 'checked' : ''} aria-label="Pilih semua barang di halaman ini" /></th>
             <th>Produk</th><th>Kategori</th><th>Harga Barang</th><th>Est. Fee</th><th>Berat &amp; Add-on</th><th>Available</th><th>Aksi</th>
           </tr></thead>
           <tbody>
@@ -372,14 +633,33 @@ window.AdminPages = (function () {
       });
 
 
+      function syncHeaderCheckbox() {
+        const chkAllEl = document.getElementById('chkAllItems');
+        if (!chkAllEl) return;
+        const pageCount = paged.items.length;
+        const checkedOnPage = paged.items.filter(i => selectedItemIds.has(i.ID_Item)).length;
+        chkAllEl.checked = pageCount > 0 && checkedOnPage === pageCount;
+        chkAllEl.indeterminate = checkedOnPage > 0 && checkedOnPage < pageCount;
+      }
+      syncHeaderCheckbox();
+
       document.querySelectorAll('.chk-item').forEach(cb => {
-        cb.onchange = () => { cb.checked ? selectedItemIds.add(cb.dataset.id) : selectedItemIds.delete(cb.dataset.id); updateBulkBar(); };
+        cb.onchange = () => {
+          cb.checked ? selectedItemIds.add(cb.dataset.id) : selectedItemIds.delete(cb.dataset.id);
+          syncHeaderCheckbox();
+          updateBulkBar();
+        };
       });
       const chkAll = document.getElementById('chkAllItems');
-      if (chkAll) chkAll.onchange = () => {
-        paged.items.forEach(i => chkAll.checked ? selectedItemIds.add(i.ID_Item) : selectedItemIds.delete(i.ID_Item));
-        drawTable(); updateBulkBar();
-      };
+      if (chkAll) {
+        chkAll.onchange = () => {
+          const selectAll = chkAll.checked;
+          paged.items.forEach(i => selectAll ? selectedItemIds.add(i.ID_Item) : selectedItemIds.delete(i.ID_Item));
+          document.querySelectorAll('.chk-item').forEach(cb => { cb.checked = selectAll; });
+          chkAll.indeterminate = false;
+          updateBulkBar();
+        };
+      }
     }
 
     function updateBulkBar() {
@@ -392,6 +672,7 @@ window.AdminPages = (function () {
     document.getElementById('catAdminSearch').oninput = window.UI.debounce(() => { pgState.catalog = 1; drawTable(); }, 150);
     document.getElementById('catAdminStatus').onchange = () => { pgState.catalog = 1; drawTable(); };
 
+    document.getElementById('btnBulkClear').onclick = () => { selectedItemIds.clear(); drawTable(); updateBulkBar(); };
     document.getElementById('btnBulkAvail').onclick = () => batchUpdateItems('Available');
     document.getElementById('btnBulkOff').onclick = () => batchUpdateItems('Tidak Available');
     document.getElementById('btnBulkDel').onclick = async () => {

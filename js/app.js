@@ -97,6 +97,7 @@ window.App = (function () {
       loginShell.classList.remove('hidden');
       adminShell.classList.add('hidden');
       document.getElementById('floatingCartBar').classList.add('hidden');
+      document.body.classList.remove('has-floating-cart');
       window.PublicPages.renderLogin();
       return;
     }
@@ -110,6 +111,7 @@ window.App = (function () {
     loginShell.classList.add('hidden');
     adminShell.classList.remove('hidden');
     document.getElementById('floatingCartBar').classList.add('hidden');
+      document.body.classList.remove('has-floating-cart');
 
     const adm = window.appState.currentAdmin || { nama: 'Admin Anissa', role: 'Owner' };
     document.getElementById('adminDisplayName').textContent = adm.nama || 'Admin';

@@ -246,13 +246,15 @@ window.PublicPages = (function () {
 
     const bar = document.getElementById('floatingCartBar');
     if (!bar) return;
-    if (qty > 0 && !document.getElementById('publicShell').classList.contains('hidden')) {
+    const showBar = qty > 0 && !document.getElementById('publicShell').classList.contains('hidden');
+    if (showBar) {
       bar.classList.remove('hidden');
       document.getElementById('floatCartCount').textContent = `${qty} Barang Dipilih`;
       document.getElementById('floatCartTotal').textContent = `Estimasi: ${window.UI.rp(total)}`;
     } else {
       bar.classList.add('hidden');
     }
+    document.body.classList.toggle('has-floating-cart', showBar);
   }
 
   function openCartModal() {

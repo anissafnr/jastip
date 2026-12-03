@@ -661,3 +661,158 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
   .upload-photo-box { margin: 0 auto; }
   .addon-cards-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ==========================================================================
+   V4: TOAST POSITION ABOVE FLOATING CART BAR (NO OVERLAP)
+   ========================================================================== */
+body.has-floating-cart .toast-container {
+  bottom: 88px;
+}
+@media (max-width: 820px) {
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: 20px;
+    max-width: none;
+    align-items: center;
+  }
+  .toast {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+  body.has-floating-cart .toast-container {
+    bottom: 88px;
+  }
+}
+
+/* ==========================================================================
+   V4: MANAJEMEN EVENT / TRIP BELANJA (W-05)
+   ========================================================================== */
+.kpi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.kpi-card-w05 {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-rest);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kpi-w05-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.kpi-w05-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-tint);
+  color: var(--primary-dark);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kpi-live-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-ivory);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2F6B3A;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ev-toolbar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-rest);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ev-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ev-pill-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ev-pill-btn:hover { background: var(--surface-ivory); color: var(--text-primary); }
+.ev-pill-btn.active { background: var(--primary-dark); color: #fff; }
+.ev-monogram {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-tint);
+  color: var(--primary-dark);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.ev-monogram-live { background: #F6DFCA; color: #7E4B2C; border-color: #D9A98B; }
+.ev-monogram-done { background: #E9EFE7; color: #2F6B3A; border-color: #C7DEC0; }
+.ev-bag-bar {
+  width: 120px;
+  height: 6px;
+  background: #F3E5DA;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 4px 0;
+}
+.ev-bag-fill { height: 100%; background: var(--primary-grad); border-radius: 99px; }
+.danger-warning-box {
+  background: var(--st-err-bg);
+  border: 1px solid #E9B0AC;
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: var(--st-err-tx);
+  font-size: 13.5px;
+}
+.danger-warning-box ul { margin: 8px 0 0; padding-left: 18px; }
+.danger-warning-box li { margin-bottom: 4px; }
+.btn-danger-solid { background: #BA1A1A; color: #fff; border: 0; }
+.btn-danger-solid:hover:not(:disabled) { background: #93000A; box-shadow: 0 6px 18px rgba(186, 26, 26, 0.25); }
+
+@media (max-width: 960px) {
+  .kpi-grid-3 { grid-template-columns: 1fr; }
+}
