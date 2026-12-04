@@ -83,10 +83,27 @@ window.PublicPages = (function () {
         <div class="brand-script" style="font-size:32px;">Kenapa Titip di Sini?</div>
         <h2 class="h-serif" style="font-size:21px;margin-top:2px;">Keunggulan Jastip @anissafnr</h2>
         <div class="benefits-grid">
-          <div class="benefit-item"><strong>100% Original</strong><p class="field-hint">Dibeli langsung dari official booth resmi pameran.</p></div>
-          <div class="benefit-item"><strong>Packing Rapi</strong><p class="field-hint">Bubble wrap tebal &amp; kardus proteksi ekstra aman.</p></div>
-          <div class="benefit-item"><strong>Pengiriman Cepat</strong><p class="field-hint">Pilihan COD venue maupun pengiriman ekspedisi H+1.</p></div>
-          <div class="benefit-item"><strong>Transparan &amp; Ramah</strong><p class="field-hint">Nota rincian jelas dalam teks WhatsApp &amp; PDF/PNG resmi.</p></div>
+          <div class="benefit-item">
+            <div class="benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <strong>100% Original</strong>
+            <p class="field-hint" style="margin:0;">Dibeli langsung dari official booth resmi pameran.</p>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </div>
+            <strong>Pengiriman Cepat</strong>
+            <p class="field-hint" style="margin:0;">Pilihan COD venue maupun pengiriman ekspedisi H+1.</p>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/></svg>
+            </div>
+            <strong>Transparan &amp; Ramah</strong>
+            <p class="field-hint" style="margin:0;">Nota rincian jelas dalam teks WhatsApp &amp; PDF/PNG resmi.</p>
+          </div>
         </div>
       </section>
     `;

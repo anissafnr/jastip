@@ -581,33 +581,42 @@ window.AdminPages = (function () {
       pgState.catalog = paged.page;
 
       document.getElementById('catAdminTable').innerHTML = `
-        <table class="table">
+        <table class="table cat-admin-table">
           <thead><tr>
             <th style="width:36px;"><input type="checkbox" id="chkAllItems" ${paged.items.length > 0 && paged.items.every(i => selectedItemIds.has(i.ID_Item)) ? 'checked' : ''} aria-label="Pilih semua barang di halaman ini" /></th>
-            <th>Produk</th><th>Kategori</th><th>Harga Barang</th><th>Est. Fee</th><th>Berat &amp; Add-on</th><th>Available</th><th>Aksi</th>
+            <th class="col-prod">Produk</th>
+            <th class="col-cat">Kategori</th>
+            <th class="col-price">Harga Barang</th>
+            <th class="col-fee">Est. Fee</th>
+            <th class="col-weight">Berat &amp; Add-on</th>
+            <th class="col-avail">Available</th>
+            <th class="col-act">Aksi</th>
           </tr></thead>
           <tbody>
             ${paged.items.length ? paged.items.map(i => {
               const fee = window.Store.computeUnitFee(i.Harga_Satuan, i.Berat_gram, i.Tipe_AddOn);
               return `<tr>
                 <td><input type="checkbox" class="chk-item" data-id="${i.ID_Item}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
-                <td>
+                <td class="col-prod">
                   <div style="display:flex;align-items:center;gap:10px;">
                     ${i.URL_Gambar ? `<img src="${window.UI.esc(i.URL_Gambar)}" class="thumb-sm" alt="" />` : `<div class="thumb-sm" style="display:grid;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`}
-                    <div><strong>${window.UI.esc(i.Nama)}</strong><div class="field-hint">${window.UI.esc(i.Kode)}</div></div>
+                    <div style="min-width:0;">
+                      <div class="col-prod-name">${window.UI.esc(i.Nama)}</div>
+                      <div class="field-hint">${window.UI.esc(i.Kode)}</div>
+                    </div>
                   </div>
                 </td>
-                <td><span class="badge badge-act">${window.UI.esc(i.Kategori || 'Umum')}</span></td>
-                <td class="tabular"><strong>${window.UI.rp(i.Harga_Satuan)}</strong></td>
-                <td class="tabular" style="color:var(--primary);">+${window.UI.rp(fee.totalUnitFee)}</td>
-                <td>${i.Berat_gram || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
-                <td>
+                <td class="col-cat"><span class="badge badge-act cat-badge-wrap">${window.UI.esc(i.Kategori || 'Umum')}</span></td>
+                <td class="tabular col-price"><strong>${window.UI.rp(i.Harga_Satuan)}</strong></td>
+                <td class="tabular col-fee" style="color:var(--primary);">+${window.UI.rp(fee.totalUnitFee)}</td>
+                <td class="col-weight">${i.Berat_gram || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
+                <td class="col-avail">
                   <label class="switch" aria-label="Toggle ketersediaan ${window.UI.esc(i.Nama)}">
                     <input type="checkbox" class="toggle-avail" data-id="${i.ID_Item}" ${i.Status === 'Available' ? 'checked' : ''} />
                     <span class="slider"></span>
                   </label>
                 </td>
-                <td><a href="#item-form?id=${encodeURIComponent(i.ID_Item)}" class="btn btn-light btn-xs">Ubah</a></td>
+                <td class="col-act"><a href="#item-form?id=${encodeURIComponent(i.ID_Item)}" class="btn btn-light btn-xs">Ubah</a></td>
               </tr>`;
             }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada barang di event ini.</td></tr>'}
           </tbody>
@@ -1546,15 +1555,17 @@ window.AdminPages = (function () {
             <h3 class="h-serif" style="font-size:17px;margin-bottom:12px;">1. Info Event &amp; Member</h3>
             <div class="form-grid">
               <div>
-                <label class="field-label">Event / Trip</label>
+                <div class="field-label-row">
+                  <label class="field-label" for="ofEvent">Event / Trip</label>
+                </div>
                 <select id="ofEvent" class="select">
                   ${window.appState.events.map(e => `<option value="${e.ID_Event}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <label class="field-label">Member Pemesan</label>
-                  <button type="button" class="btn btn-ghost btn-xs" id="btnQuickNewMbr">+ Member Baru</button>
+                <div class="field-label-row">
+                  <label class="field-label" for="ofMember">Member Pemesan</label>
+                  <button type="button" class="btn-inline-link" id="btnQuickNewMbr">+ Member Baru</button>
                 </div>
                 <select id="ofMember" class="select">
                   ${window.UI.sortDesc(window.appState.members).map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
@@ -1568,8 +1579,20 @@ window.AdminPages = (function () {
               <h3 class="h-serif" style="font-size:17px;">2. Daftar Barang Pesanan</h3>
               <button type="button" class="btn btn-secondary btn-xs" id="btnAddManualLine">+ Ketik Barang Manual</button>
             </div>
-            <div style="display:flex;gap:8px;margin-bottom:14px;">
-              <select id="ofCatalogPick" class="select" style="flex:1;"></select>
+            <div style="display:flex;gap:8px;margin-bottom:14px;align-items:stretch;">
+              <div class="cat-combo" id="ofCatalogCombo">
+                <button type="button" class="cat-combo-trigger" id="ofCatalogTrigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="cat-combo-label placeholder" id="ofCatalogLabel">-- Pilih barang dari katalog event --</span>
+                  <svg class="cat-combo-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="cat-combo-panel hidden" id="ofCatalogPanel" role="listbox">
+                  <div class="cat-combo-search-wrap">
+                    <input type="search" id="ofCatalogSearch" class="cat-combo-search" placeholder="Cari nama barang, kode SKU, atau kategori..." autocomplete="off" />
+                    <div class="cat-combo-meta" id="ofCatalogMeta"></div>
+                  </div>
+                  <div class="cat-combo-list" id="ofCatalogList"></div>
+                </div>
+              </div>
               <button type="button" class="btn btn-primary btn-sm" id="btnAddFromCatalog">Tambah</button>
             </div>
             <div id="ofItemsContainer"></div>
@@ -1656,13 +1679,101 @@ window.AdminPages = (function () {
       } catch (err) { hint.textContent = 'Gagal unggah QR: ' + err.message; }
     };
 
-    function fillCatalogSelect() {
-      const eid = document.getElementById('ofEvent').value;
-      const list = window.UI.sortDesc(window.appState.items.filter(i => i.ID_Event === eid));
-      document.getElementById('ofCatalogPick').innerHTML =
-        `<option value="">-- Pilih barang dari katalog event --</option>` +
-        list.map(i => `<option value="${i.ID_Item}">${window.UI.esc(i.Nama)} — ${window.UI.rp(i.Harga_Satuan)} ${i.Status !== 'Available' ? '(TIDAK AVAILABLE)' : ''}</option>`).join('');
+    let selectedCatalogItemId = '';
+    const comboWrap = document.getElementById('ofCatalogCombo');
+    const comboTrigger = document.getElementById('ofCatalogTrigger');
+    const comboLabel = document.getElementById('ofCatalogLabel');
+    const comboPanel = document.getElementById('ofCatalogPanel');
+    const comboSearch = document.getElementById('ofCatalogSearch');
+    const comboList = document.getElementById('ofCatalogList');
+    const comboMeta = document.getElementById('ofCatalogMeta');
+
+    function closeCatalogCombo() {
+      comboWrap.classList.remove('open');
+      comboPanel.classList.add('hidden');
+      comboTrigger.setAttribute('aria-expanded', 'false');
     }
+
+    function openCatalogCombo() {
+      comboWrap.classList.add('open');
+      comboPanel.classList.remove('hidden');
+      comboTrigger.setAttribute('aria-expanded', 'true');
+      renderCatalogComboList();
+      setTimeout(() => comboSearch.focus(), 10);
+    }
+
+    function renderCatalogComboList() {
+      const eid = document.getElementById('ofEvent').value;
+      const allEvItems = window.UI.sortDesc(window.appState.items.filter(i => i.ID_Event === eid));
+      const q = (comboSearch.value || '').trim().toLowerCase();
+      const filtered = allEvItems.filter(i => !q ||
+        String(i.Nama || '').toLowerCase().includes(q) ||
+        String(i.Kode || '').toLowerCase().includes(q) ||
+        String(i.Kategori || '').toLowerCase().includes(q)
+      );
+
+      comboMeta.textContent = q
+        ? `Ditemukan ${filtered.length} dari ${allEvItems.length} barang`
+        : `${allEvItems.length} barang tersedia di katalog event ini`;
+
+      if (!filtered.length) {
+        comboList.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:13px;color:var(--text-muted);">Barang tidak ditemukan. Coba kata kunci lain atau pakai "+ Ketik Barang Manual".</div>`;
+        return;
+      }
+
+      comboList.innerHTML = filtered.map(i => {
+        const isSel = i.ID_Item === selectedCatalogItemId;
+        const off = i.Status !== 'Available';
+        return `
+          <button type="button" class="cat-combo-opt ${isSel ? 'selected' : ''}" data-id="${window.UI.esc(i.ID_Item)}" role="option" aria-selected="${isSel}">
+            <div class="cat-combo-opt-info">
+              <div class="cat-combo-opt-name">${window.UI.esc(i.Nama)}</div>
+              <div class="cat-combo-opt-sub">${window.UI.esc(i.Kode || '')}${i.Kategori ? ' &bull; ' + window.UI.esc(i.Kategori) : ''}${i.Tipe_AddOn ? ' &bull; ' + window.UI.esc(i.Tipe_AddOn) : ''}${off ? ' &bull; <strong style="color:var(--st-err-tx);">TIDAK AVAILABLE</strong>' : ''}</div>
+            </div>
+            <div class="cat-combo-opt-price tabular">${window.UI.rp(i.Harga_Satuan)}</div>
+          </button>
+        `;
+      }).join('');
+
+      comboList.querySelectorAll('.cat-combo-opt').forEach(opt => {
+        opt.onclick = () => {
+          const chosen = allEvItems.find(x => x.ID_Item === opt.dataset.id);
+          if (!chosen) return;
+          selectedCatalogItemId = chosen.ID_Item;
+          comboLabel.textContent = `${chosen.Nama} — ${window.UI.rp(chosen.Harga_Satuan)}`;
+          comboLabel.classList.remove('placeholder');
+          closeCatalogCombo();
+        };
+      });
+    }
+
+    function fillCatalogSelect() {
+      selectedCatalogItemId = '';
+      comboSearch.value = '';
+      comboLabel.textContent = '-- Pilih barang dari katalog event --';
+      comboLabel.classList.add('placeholder');
+      closeCatalogCombo();
+      renderCatalogComboList();
+    }
+
+    comboTrigger.onclick = (e) => {
+      e.stopPropagation();
+      if (comboPanel.classList.contains('hidden')) openCatalogCombo();
+      else closeCatalogCombo();
+    };
+    comboPanel.onclick = (e) => e.stopPropagation();
+    comboSearch.oninput = window.UI.debounce(renderCatalogComboList, 100);
+
+    // Tutup dropdown saat klik di luar
+    const outsideComboClick = (e) => {
+      if (!document.body.contains(comboWrap)) {
+        document.removeEventListener('click', outsideComboClick);
+        return;
+      }
+      if (!comboWrap.contains(e.target)) closeCatalogCombo();
+    };
+    document.addEventListener('click', outsideComboClick);
+
     fillCatalogSelect();
     document.getElementById('ofEvent').onchange = () => { draft.ID_Event = document.getElementById('ofEvent').value; fillCatalogSelect(); };
 
@@ -1727,8 +1838,12 @@ window.AdminPages = (function () {
     renderLines();
 
     document.getElementById('btnAddFromCatalog').onclick = () => {
-      const id = document.getElementById('ofCatalogPick').value;
-      if (!id) return;
+      const id = selectedCatalogItemId;
+      if (!id) {
+        window.UI.toast('Pilih barang dari dropdown katalog terlebih dahulu', 'warn');
+        openCatalogCombo();
+        return;
+      }
       const item = window.appState.items.find(x => x.ID_Item === id);
       if (!item) return;
       if (item.Status !== 'Available') window.UI.toast(`Peringatan: "${item.Nama}" berstatus Tidak Available!`, 'warn');
@@ -1737,6 +1852,7 @@ window.AdminPages = (function () {
         Berat_Snapshot: Number(item.Berat_gram) || 0, AddOn_Snapshot: item.Tipe_AddOn || '', Fee_Diskon: 'Tidak', Fee_Final: 0
       });
       renderLines();
+      fillCatalogSelect();
     };
     document.getElementById('btnAddManualLine').onclick = () => {
       draft.items.push({ ID_Item: 'MANUAL', Nama_Snapshot: 'Barang Titipan Manual', Qty: 1, Harga_Satuan: 100000, Berat_Snapshot: 100, AddOn_Snapshot: '', Fee_Diskon: 'Tidak', Fee_Final: 0 });

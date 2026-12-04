@@ -4,7 +4,7 @@
 // Pastikan Anda mengisi GAS_URL dengan URL /exec hasil Deploy Web App Anda!
 window.APP_CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbx67P6608G_ngBu48nGEztekCu4ZqhA1r5DY5-NmteEJtp5p4woIkLBK3r30JlQkikB/exec',
-  APP_VERSION: '4.0.0',
+  APP_VERSION: '5.0.0',
   CACHE_KEYS: {
     PUBLIC: 'jastip_pub_cache_v2',
     ADMIN: 'jastip_adm_cache_v2',
