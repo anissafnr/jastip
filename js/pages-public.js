@@ -160,7 +160,7 @@ window.PublicPages = (function () {
          <p style="margin:0;white-space:pre-wrap;font-size:14px;color:var(--text-secondary);">${window.UI.esc(item.Keterangan || 'Tidak ada keterangan tambahan.')}</p>
        </div>
        <p class="field-hint" style="margin-top:10px;">Harga di atas adalah harga barang (belum termasuk fee jastip).</p>`,
-      `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Tutup</button>
+      `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Tutup</button>
        <button type="button" class="btn ${avail ? 'btn-hero' : 'btn-light'} btn-sm" id="btnAddDetailCart" ${avail ? '' : 'disabled'}>
          ${avail ? 'Titip Sekarang' : 'Stok Habis'}
        </button>`
@@ -205,7 +205,7 @@ window.PublicPages = (function () {
       const desc = String(it.Keterangan || '').trim();
       const isLongText = desc.length > 48 || String(it.Nama || '').length > 46 || desc.includes('\n');
       const imgHtml = it.URL_Gambar
-        ? `<img src="${window.UI.esc(it.URL_Gambar)}" alt="${window.UI.esc(it.Nama)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        ? `<img src="${window.UI.esc(it.URL_Gambar)}" alt="${window.UI.esc(it.Nama)}" loading="lazy" class="js-img-fallback" />
            <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(it.Kategori || 'Produk')}</small></div>`
         : `<div class="prod-placeholder"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(it.Kategori || 'Produk')}</small></div>`;
 

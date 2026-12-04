@@ -1,9 +1,20 @@
-# Jastip by @anissafnr — Frontend v6.0 (Security Hardened: High F-02..F-05)
+# Jastip by @anissafnr — Frontend v7.0 (Security Patch Complete: Critical + High + Medium)
 
-## Pembaruan Keamanan v6.0 (Wajib Pasang Bersama `Kode-v6.js`)
-1. **F-02 (XSS Atribut HTML):** Seluruh interpolasi ID, berat, harga, dan atribut HTML pada `app.js`, `pages-public.js`, dan `pages-admin.js` kini melewati `UI.esc()` (termasuk backtick) atau konversi `Number()`.
-2. **F-03 (Pemisahan PII & Key Stretching):** `localStorage` hanya menyimpan katalog publik (zero PII pelanggan / transaksi). Data Member, Pesanan, dan Link Bukti hanya hidup sementara di `sessionStorage` selama tab Admin aktif dan langsung dibersihkan saat logout/idle. Password backend ditingkatkan ke HMAC-SHA256 iteratif (500 putaran) dengan *lazy upgrade* otomatis saat login dan perbandingan waktu-konstan.
-3. **F-04 (Manajemen Sesi Ketat):** Token sesi dipindah dari `localStorage` ke `sessionStorage`, memakai token bertanda tangan HMAC (`SESSION_SECRET` di Script Properties) berumur ketat **2 jam**, *idle auto-logout* **30 menit**, revokasi token saat logout, serta revokasi lintas perangkat saat ganti/reset sandi.
-4. **F-05 (Rollback Optimistic UI & Anti-Bot Login):** Seluruh mutasi optimistik di panel Admin kini memiliki snapshot & *auto-rollback* saat sinkronisasi server gagal. Form `#login` dilengkapi Honeypot, timing guard, progressive throttling, lockout persisten, global rate limit, serta dukungan opsional **Cloudflare Turnstile** yang dapat diatur langsung dari `Pengaturan → Kelola Admin & Sandi`.
+## Pembaruan Keamanan v7.0 (Pasang Bersama `Kode-v7.js`)
+1. **F-06 (Formula Injection):** Ekspor `.xlsx` (`UI.sanitizeSheetRow`) dan penulisan ke Google Sheets (`safeSheetValue_`) otomatis menetralkan awalan formula (`=`, `+`, `-`, `@`).
+2. **F-07 (Supply Chain SheetJS):** Versi SheetJS diperbarui dari `0.18.5` (rentan CVE-2023-30533 & CVE-2024-22363) ke **SheetJS CE `0.20.3`** resmi, disertai batas unggah Excel (maks. 5 MB / 500 baris, `cellFormula: false`).
+3. **F-08 (CSP Ketat Tanpa `unsafe-inline` Script):** Seluruh inline `onclick="..."` dan `onerror="..."` telah dihapus dan diganti event listener JS + `<meta http-equiv="Content-Security-Policy">` ketat di `index.html`.
+4. **F-09 (Integritas Harga/Fee Server):** `saveOrder` di `Kode-v7.js` memverifikasi harga, berat, dan add-on barang katalog langsung dari database server serta membatasi diskon fee (`0 <= Fee_Final <= Fee_Hitung`).
+5. **F-10 (Audit Trail, Lock Safety & Safe Errors):** Aksi sensitif/destruktif dicatat ke sheet `Audit_Logs` (dengan redaksi rahasia otomatis), pembersihan Drive dipindah keluar `ScriptLock` memakai `tryLock`, dan error internal server tidak dibocorkan mentah ke UI.
+
+## Opsional: Vendoring Lokal Library Eksternal (Zero CDN Dependency)
+Jika ingin meng-host sendiri seluruh library di repositori GitHub Pages:
+```bash
+mkdir -p js/vendor
+curl -sL https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js -o js/vendor/chart-4.4.3.umd.min.js
+curl -sL https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js -o js/vendor/xlsx-0.20.3.full.min.js
+curl -sL https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js -o js/vendor/html2canvas-1.4.1.min.js
+```
+Lalu ubah 3 tag `<script defer src="...">` di `index.html` menjadi `./js/vendor/...` dan hapus `https://cdn.jsdelivr.net https://cdn.sheetjs.com` dari directive `script-src` di `<meta http-equiv="Content-Security-Policy">`.
 
 > **Penting saat redeploy:** Jangan timpa `js/config.js` Anda (atau isi kembali `GAS_URL` sebelum `git push`).

@@ -162,7 +162,7 @@ window.AdminPages = (function () {
         Total_Harga: o.Total_Harga, Total_Fee: o.Total_Fee, Total_Bayar: o.Total_Bayar,
         Status_Bayar: o.Status_Bayar, Metode_Kirim: o.Metode_Kirim, Ekspedisi: o.Ekspedisi, No_Resi: o.No_Resi, Status_Kirim: o.Status_Kirim
       }));
-      const ws = XLSX.utils.json_to_sheet(rows);
+      const ws = XLSX.utils.json_to_sheet(rows.map(window.UI.sanitizeSheetRow));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
       XLSX.writeFile(wb, `Laporan_${ev.ID_Event || 'Jastip'}.xlsx`);
@@ -403,7 +403,7 @@ window.AdminPages = (function () {
           Total_Omzet: ords.reduce((s, o) => s + Number(o.Total_Harga || 0), 0)
         };
       });
-      const ws = XLSX.utils.json_to_sheet(rows);
+      const ws = XLSX.utils.json_to_sheet(rows.map(window.UI.sanitizeSheetRow));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Jadwal_Event');
       XLSX.writeFile(wb, 'Jadwal_Event_Jastip_anissafnr.xlsx');
@@ -443,7 +443,7 @@ window.AdminPages = (function () {
     window.UI.openModal(
       hasRelations ? 'Konfirmasi Hapus Event & Data Terkait' : 'Hapus Event / Trip',
       bodyHtml,
-      `<button type="button" class="btn btn-light btn-sm" onclick="UI.closeModal()">Batal</button>
+      `<button type="button" class="btn btn-light btn-sm" data-close-modal="1">Batal</button>
        <button type="button" class="btn btn-danger-solid btn-sm" id="btnConfirmCascadeDelEv">
          ${hasRelations ? 'Ya, Hapus Event & Semua Data Terkait' : 'Ya, Hapus Event'}
        </button>`
@@ -513,7 +513,7 @@ window.AdminPages = (function () {
         <div><label class="field-label">Target Omzet (Rp)</label><input name="Target_Omzet" type="number" class="input" value="${Number(d.Target_Omzet) || 0}" /></div>
         <div><label class="field-label">Kuota Bagasi (kg)</label><input name="Kuota_Bagasi" type="number" class="input" value="${Number(d.Kuota_Bagasi) || 50}" /></div>
       </form>`,
-      `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
+      `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button>
        <button type="button" class="btn btn-hero btn-sm" id="btnSaveEvent">Simpan Event</button>`
     );
 
@@ -1088,7 +1088,7 @@ window.AdminPages = (function () {
 
       // Update Live Card Preview
       const imgBlock = draft.URL_Gambar
-        ? `<img src="${window.UI.esc(draft.URL_Gambar)}" alt="${window.UI.esc(draft.Nama || 'Preview')}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        ? `<img src="${window.UI.esc(draft.URL_Gambar)}" alt="${window.UI.esc(draft.Nama || 'Preview')}" class="js-img-fallback" />
            <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`
         : `<div class="prod-placeholder"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`;
 
@@ -1280,7 +1280,7 @@ window.AdminPages = (function () {
         { Kode: 'BB-001', 'Nama Barang': 'Bundling Best Seller', 'Kategori/Brand': 'Parfum', 'Harga Satuan': 85000, 'Berat (gram)': 250, 'Add-on': 'Bundling', Status: 'Available', 'Link Gambar': '', Keterangan: 'Varian 30ml' },
         { Kode: 'SK-002', 'Nama Barang': 'Skintific 5X Ceramide Gel 50g', 'Kategori/Brand': 'Skincare', 'Harga Satuan': 139000, 'Berat (gram)': 150, 'Add-on': '', Status: 'Available', 'Link Gambar': '', Keterangan: 'Booth Hall A' }
       ];
-      const ws = XLSX.utils.json_to_sheet(sample);
+      const ws = XLSX.utils.json_to_sheet(sample.map(window.UI.sanitizeSheetRow));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Template_Katalog');
       XLSX.writeFile(wb, 'Template_Katalog_Jastip_anissafnr.xlsx');
@@ -1358,10 +1358,22 @@ window.AdminPages = (function () {
     document.getElementById('inExcelFile').onchange = (e) => {
       const file = e.target.files[0];
       if (!file || !window.XLSX) return;
+      if (file.size > 5 * 1024 * 1024) {
+        window.UI.toast('Ukuran file terlalu besar (maksimal 5 MB).', 'err');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
-        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-        const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        let raw = [];
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellFormula: false, cellHTML: false });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          raw = XLSX.utils.sheet_to_json(firstSheet, { defval: '' }).slice(0, 500);
+        } catch (parseErr) {
+          window.UI.toast('File Excel tidak valid atau rusak.', 'err');
+          return;
+        }
         parsedRows = raw.map((r, i) => {
           const Kode = String(r['Kode'] || r['kode'] || '').trim().toUpperCase();
           const Nama = String(r['Nama Barang'] || r['Nama'] || '').trim();
@@ -1454,7 +1466,7 @@ window.AdminPages = (function () {
           </select>
         </div>
       </form>`,
-      `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
+      `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button>
        <button type="button" class="btn btn-hero btn-sm" id="btnSaveMbr">Simpan Member</button>`
     );
     document.getElementById('btnSaveMbr').onclick = () => {
@@ -1840,23 +1852,25 @@ window.AdminPages = (function () {
           it.Fee_Hitung = unitFee * (Number(it.Qty) || 1);
           if (it.Fee_Diskon !== 'Ya') it.Fee_Final = it.Fee_Hitung;
           it.Subtotal = (Number(it.Harga_Satuan) || 0) * (Number(it.Qty) || 1) + Number(it.Fee_Final || 0);
+          const isCatalogItem = Boolean(it.ID_Item && it.ID_Item !== 'MANUAL');
           return `
             <div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff;">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-                <input class="input line-name" data-idx="${idx}" style="min-height:36px;font-weight:600;" value="${window.UI.esc(it.Nama_Snapshot)}" />
+                <input class="input line-name" data-idx="${idx}" style="min-height:36px;font-weight:600;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${window.UI.esc(it.Nama_Snapshot)}" ${isCatalogItem ? 'readonly title="Nama produk mengikuti katalog resmi"' : ''} />
+                ${isCatalogItem ? '<span class="badge badge-ok" style="flex-shrink:0;">Katalog</span>' : '<span class="badge badge-act" style="flex-shrink:0;">Manual</span>'}
                 <button type="button" class="btn btn-danger btn-xs line-del" data-idx="${idx}">Hapus</button>
               </div>
               <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
-                <div><label class="field-hint">Harga Satuan</label><input type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Harga_Satuan) || 0}" /></div>
-                <div><label class="field-hint">Qty</label><input type="number" min="1" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
+                <div><label class="field-hint">Harga Satuan</label><input type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Harga_Satuan) || 0}" ${isCatalogItem ? 'readonly title="Harga diverifikasi dari katalog server"' : ''} /></div>
+                <div><label class="field-hint">Qty</label><input type="number" min="1" max="999" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
                 <div><label class="field-hint">Add-on</label>
-                  <select class="select line-addon" data-idx="${idx}" style="min-height:36px;">
+                  <select class="select line-addon" data-idx="${idx}" style="min-height:36px;" ${isCatalogItem ? 'disabled title="Add-on mengikuti katalog server"' : ''}>
                     <option value="" ${!it.AddOn_Snapshot ? 'selected' : ''}>Standar</option>
                     <option value="Bundling" ${it.AddOn_Snapshot === 'Bundling' ? 'selected' : ''}>Bundling</option>
                     <option value="Flash Sale" ${it.AddOn_Snapshot === 'Flash Sale' ? 'selected' : ''}>Flash Sale</option>
                   </select>
                 </div>
-                <div><label class="field-hint">Berat (gr)</label><input type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Berat_Snapshot) || 0}" /></div>
+                <div><label class="field-hint">Berat (gr)</label><input type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Berat_Snapshot) || 0}" ${isCatalogItem ? 'readonly title="Berat mengikuti katalog server"' : ''} /></div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px;">
                 <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
@@ -2128,7 +2142,7 @@ window.AdminPages = (function () {
               <div><label class="field-label">Ekspedisi</label><input name="Ekspedisi" class="input" value="${window.UI.esc(o.Ekspedisi || '')}" /></div>
               <div><label class="field-label">Nomor Resi</label><input name="No_Resi" class="input" value="${window.UI.esc(o.No_Resi || '')}" /></div>
             </form>`,
-            `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
+            `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button>
              <button type="button" class="btn btn-hero btn-sm" id="btnSaveShipModal">Simpan</button>`
           );
           document.getElementById('btnSaveShipModal').onclick = () => {
@@ -2204,7 +2218,7 @@ window.AdminPages = (function () {
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadPng">Unduh Gambar (.png)</button>
                 <button type="button" class="btn btn-hero btn-sm" id="btnDownloadPdf">Unduh PDF</button>
-                <button type="button" class="btn btn-light btn-sm" onclick="window.print()">Cetak</button>
+                <button type="button" class="btn btn-light btn-sm" id="btnPrintInvoice">Cetak</button>
               </div>
             </div>
 
@@ -2284,6 +2298,8 @@ window.AdminPages = (function () {
       document.getElementById('btnCopyWa').onclick = () => {
         navigator.clipboard.writeText(waText).then(() => window.UI.toast('Teks WhatsApp disalin!'));
       };
+      const printBtn = document.getElementById('btnPrintInvoice');
+      if (printBtn) printBtn.onclick = () => window.print();
 
       document.getElementById('btnDownloadPng').onclick = async () => {
         if (!window.html2canvas) return window.UI.toast('Library PNG sedang dimuat, coba sebentar lagi...', 'warn');
@@ -2727,7 +2743,7 @@ window.AdminPages = (function () {
             <div><label class="field-label">Email</label><input name="Email" type="email" class="input" required /></div>
             <div><label class="field-label">Kata Sandi Awal</label><input name="NewPassword" type="password" class="input" required minlength="8" /></div>
           </form>
-        `, `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button><button type="button" class="btn btn-hero btn-sm" id="btnSaveNewAdm">Simpan</button>`);
+        `, `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button><button type="button" class="btn btn-hero btn-sm" id="btnSaveNewAdm">Simpan</button>`);
         document.getElementById('btnSaveNewAdm').onclick = async () => {
           const fd = Object.fromEntries(new FormData(document.getElementById('newAdminForm')));
           try {

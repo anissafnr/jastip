@@ -15,6 +15,31 @@ window.UI = (function () {
     return JSON.parse(JSON.stringify(obj));
   }
 
+  // F-06: Sanitasi nilai string sebelum diekspor ke XLSX agar formula (=, +, -, @) tidak dieksekusi Excel
+  function safeSheetValue(val) {
+    if (typeof val !== 'string') return val;
+    if (/^[=+\-@\t\r]/.test(val)) return "'" + val;
+    return val;
+  }
+
+  function sanitizeSheetRow(obj) {
+    const clean = {};
+    Object.keys(obj || {}).forEach(k => {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      clean[k] = safeSheetValue(obj[k]);
+    });
+    return clean;
+  }
+
+  // F-08: Fallback gambar terpusat tanpa atribut inline handler (kompatibel CSP ketat)
+  document.addEventListener('error', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'IMG' && t.classList.contains('js-img-fallback')) {
+      t.style.display = 'none';
+      if (t.nextElementSibling) t.nextElementSibling.style.display = 'flex';
+    }
+  }, true);
+
   function toast(msg, type = 'ok') {
     const c = document.getElementById('toastContainer');
     const el = document.createElement('div');
@@ -37,6 +62,9 @@ window.UI = (function () {
     `;
     ov.classList.remove('hidden');
     document.getElementById('btnCloseModal').onclick = closeModal;
+    card.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', closeModal);
+    });
     ov.onclick = (e) => { if (e.target === ov) closeModal(); };
   }
 
@@ -138,5 +166,5 @@ window.UI = (function () {
     settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
   };
 
-  return { rp, esc, clone, toast, openModal, closeModal, debounce, waLink, statusBadge, sortDesc, paginate, paginationHtml, bindPagination, ICONS };
+  return { rp, esc, clone, safeSheetValue, sanitizeSheetRow, toast, openModal, closeModal, debounce, waLink, statusBadge, sortDesc, paginate, paginationHtml, bindPagination, ICONS };
 })();
