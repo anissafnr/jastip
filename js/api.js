@@ -31,6 +31,33 @@ window.API = (function () {
     } catch (e) {}
   }
 
+  function hasValidSession() {
+    const tok = getToken();
+    if (!tok) return false;
+    if (isDemoMode()) return true;
+    try {
+      const parts = tok.split('.');
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        setToken('');
+        return false;
+      }
+      let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const payload = JSON.parse(atob(b64));
+      if (!payload || !payload.x || Number(payload.x) <= Date.now() + 5000) {
+        setToken('');
+        if (window.Store && window.Store.clearAdminSensitiveState) {
+          window.Store.clearAdminSensitiveState();
+        }
+        return false;
+      }
+      return true;
+    } catch (e) {
+      setToken('');
+      return false;
+    }
+  }
+
   async function get(action) {
     if (isDemoMode()) return { success: true, demo: true };
     const res = await fetch(`${window.APP_CONFIG.GAS_URL}?action=${encodeURIComponent(action)}`);
@@ -100,5 +127,5 @@ window.API = (function () {
   }
 
   purgeLegacyTokens();
-  return { isDemoMode, getToken, setToken, get, post, compressImage, resolveSafeDataUri };
+  return { isDemoMode, getToken, setToken, hasValidSession, get, post, compressImage, resolveSafeDataUri };
 })();

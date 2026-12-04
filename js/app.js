@@ -93,6 +93,13 @@ window.App = (function () {
     }
 
     if (route === 'login') {
+      // Jika sesi masih aktif, langsung arahkan ke Dashboard tanpa menampilkan halaman Login
+      if (window.API.hasValidSession()) {
+        if (window.location.hash !== '#dashboard') {
+          window.location.replace('#dashboard');
+        }
+        return;
+      }
       pubShell.classList.add('hidden');
       loginShell.classList.remove('hidden');
       adminShell.classList.add('hidden');
@@ -102,7 +109,7 @@ window.App = (function () {
       return;
     }
 
-    if (!window.API.isDemoMode() && !window.API.getToken()) {
+    if (!window.API.isDemoMode() && !window.API.hasValidSession()) {
       window.location.hash = '#login';
       return;
     }
@@ -189,14 +196,14 @@ window.App = (function () {
     });
     setInterval(() => {
       const limit = (window.APP_CONFIG && window.APP_CONFIG.IDLE_TIMEOUT_MS) || (30 * 60 * 1000);
-      if (window.API.getToken() && !window.API.isDemoMode() && (Date.now() - lastActivityAt > limit)) {
+      if (window.API.hasValidSession() && !window.API.isDemoMode() && (Date.now() - lastActivityAt > limit)) {
         performLogout('Sesi berakhir otomatis karena tidak ada aktivitas selama 30 menit.');
       }
     }, 30000);
 
     if (!window.API.isDemoMode()) {
       try {
-        if (window.API.getToken()) await window.Store.refreshAdmin();
+        if (window.API.hasValidSession()) await window.Store.refreshAdmin();
         else await window.Store.refreshPublic();
         routeNow();
       } catch (e) { console.warn('Background sync skipped:', e.message); }

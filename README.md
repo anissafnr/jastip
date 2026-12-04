@@ -1,4 +1,4 @@
-# Jastip by @anissafnr — Frontend v7.2 (Security Patch Complete: Critical + High + Medium)
+# Jastip by @anissafnr — Frontend v7.3 (Security Patch Complete: Critical + High + Medium)
 
 ## Pembaruan Keamanan v7.0 (Pasang Bersama `Kode-v7.js`)
 1. **F-06 (Formula Injection):** Ekspor `.xlsx` (`UI.sanitizeSheetRow`) dan penulisan ke Google Sheets (`safeSheetValue_`) otomatis menetralkan awalan formula (`=`, `+`, `-`, `@`).
@@ -22,3 +22,8 @@ Lalu ubah 3 tag `<script defer src="...">` di `index.html` menjadi `./js/vendor/
 ## Pembaruan v7.2 (Console DevTools Clean — 0 Errors, 0 Warnings, 0 Improvements)
 - Seluruh elemen `<input>`, `<select>`, dan `<textarea>` di halaman publik maupun seluruh halaman Admin dilengkapi atribut `id` & `name` unik.
 - Seluruh elemen `<label>` ditautkan penuh via `for="..."` atau *wrapping*, dan judul grup non-input diubah ke `<div class="field-label">`.
+
+## Pembaruan v7.3 (Session Redirect, Mobile Responsiveness & Unified Invoice Format)
+- **Session Guard `#login`:** Jika Admin masih memiliki sesi aktif valid (`API.hasValidSession()`), membuka `#login` otomatis diarahkan ke `#dashboard` tanpa menampilkan form login.
+- **Mobile Responsif Penuh:** Perbaikan overflow horizontal pada **Input/Edit Pesanan**, **Nota & Invoice** (bubble WA + tabel faktur), dan transformasi **Tiering Fee** menjadi kartu responsif rapi pada layar mobile.
+- **Format Nota Seragam 100%:** Pratinjau, Unduh Gambar (PNG offscreen 680px), Unduh PDF (`Kode-v7.2.js`), dan Cetak (`@media print`) kini memakai satu desain seragam sesuai versi Pratinjau Gold Theme.

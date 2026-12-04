@@ -1644,7 +1644,7 @@ window.AdminPages = (function () {
               <h3 class="h-serif" style="font-size:17px;">2. Daftar Barang Pesanan</h3>
               <button type="button" class="btn btn-secondary btn-xs" id="btnAddManualLine">+ Ketik Barang Manual</button>
             </div>
-            <div style="display:flex;gap:8px;margin-bottom:14px;align-items:stretch;">
+            <div class="of-cat-pick-row">
               <div class="cat-combo" id="ofCatalogCombo">
                 <button type="button" class="cat-combo-trigger" id="ofCatalogTrigger" aria-haspopup="listbox" aria-expanded="false">
                   <span class="cat-combo-label placeholder" id="ofCatalogLabel">-- Pilih barang dari katalog event --</span>
@@ -1684,10 +1684,10 @@ window.AdminPages = (function () {
 
               <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
                 <label class="field-label" for="ofQrUrl">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
-                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <div class="of-qr-row">
                   <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(draft.QR_Code_URL)}" alt="Preview QR" />
-                  <div style="flex:1;min-width:200px;">
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <div style="flex:1;min-width:0;width:100%;">
+                    <div class="of-qr-controls">
                       <input id="ofQrUrl" name="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
                       <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" name="ofQrFile" accept="image/*" hidden /></label>
                       <button type="button" class="btn btn-ghost btn-sm" id="btnClearOrderQr">Hapus</button>
@@ -1700,7 +1700,7 @@ window.AdminPages = (function () {
           </div>
         </div>
 
-        <div class="card card-ivory" style="position:sticky;top:76px;">
+        <div class="card card-ivory sticky-side-card">
           <h3 class="h-serif" style="font-size:19px;margin-bottom:14px;">Ringkasan Tagihan</h3>
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Total Harga Barang</span><strong class="tabular" id="sumHarga">Rp0</strong></div>
           <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span>Total Fee Jastip</span><strong class="tabular" style="color:var(--primary);" id="sumFee">Rp0</strong></div>
@@ -1854,13 +1854,15 @@ window.AdminPages = (function () {
           it.Subtotal = (Number(it.Harga_Satuan) || 0) * (Number(it.Qty) || 1) + Number(it.Fee_Final || 0);
           const isCatalogItem = Boolean(it.ID_Item && it.ID_Item !== 'MANUAL');
           return `
-            <div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff;">
-              <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-                <input id="ordLineName_${idx}" name="ordLineName_${idx}" aria-label="Nama barang baris ${idx + 1}" class="input line-name" data-idx="${idx}" style="min-height:36px;font-weight:600;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${window.UI.esc(it.Nama_Snapshot)}" ${isCatalogItem ? 'readonly title="Nama produk mengikuti katalog resmi"' : ''} />
-                ${isCatalogItem ? '<span class="badge badge-ok" style="flex-shrink:0;">Katalog</span>' : '<span class="badge badge-act" style="flex-shrink:0;">Manual</span>'}
-                <button type="button" class="btn btn-danger btn-xs line-del" data-idx="${idx}">Hapus</button>
+            <div class="order-line-card">
+              <div class="order-line-head">
+                <input id="ordLineName_${idx}" name="ordLineName_${idx}" aria-label="Nama barang baris ${idx + 1}" class="input line-name" data-idx="${idx}" style="min-height:38px;font-weight:600;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${window.UI.esc(it.Nama_Snapshot)}" ${isCatalogItem ? 'readonly title="Nama produk mengikuti katalog resmi"' : ''} />
+                <div class="order-line-actions">
+                  ${isCatalogItem ? '<span class="badge badge-ok" style="flex-shrink:0;">Katalog</span>' : '<span class="badge badge-act" style="flex-shrink:0;">Manual</span>'}
+                  <button type="button" class="btn btn-danger btn-xs line-del" data-idx="${idx}">Hapus</button>
+                </div>
               </div>
-              <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+              <div class="order-line-grid">
                 <div><label class="field-hint" for="ordLinePrice_${idx}">Harga Satuan</label><input id="ordLinePrice_${idx}" name="ordLinePrice_${idx}" type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Harga_Satuan) || 0}" ${isCatalogItem ? 'readonly title="Harga diverifikasi dari katalog server"' : ''} /></div>
                 <div><label class="field-hint" for="ordLineQty_${idx}">Qty</label><input id="ordLineQty_${idx}" name="ordLineQty_${idx}" type="number" min="1" max="999" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
                 <div><label class="field-hint" for="ordLineAddon_${idx}">Add-on</label>
@@ -2169,7 +2171,7 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 9. NOTA & INVOICE (TEKS WHATSAPP + PDF + IMAGE PNG + QR PER PESANAN / QRIS)
+  // 9. NOTA & INVOICE (FORMAT TERPADU: PRATINJAU = PNG = PDF = CETAK)
   // ==========================================================================
   function renderInvoices(preselectId) {
     const main = document.getElementById('adminMain');
@@ -2178,8 +2180,8 @@ window.AdminPages = (function () {
 
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, atau unduh <strong>Gambar (PNG)</strong> lengkap dengan QR Code pembayaran.</p></div>
-        <select id="invOrderSelect" name="invOrderSelect" aria-label="Pilih pesanan untuk nota" class="select" style="max-width:360px;">
+        <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, unduh <strong>Gambar (PNG)</strong>, atau <strong>Cetak</strong> dengan format seragam sesuai pratinjau.</p></div>
+        <select id="invOrderSelect" name="invOrderSelect" aria-label="Pilih pesanan untuk nota" class="select inv-order-select">
           ${orders.map(o => `<option value="${window.UI.esc(o.ID_Order)}" ${o.ID_Order === selId ? 'selected' : ''}>${window.UI.esc(o.ID_Order)} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
         </select>
       </div>
@@ -2199,23 +2201,24 @@ window.AdminPages = (function () {
       // Prioritas QR: QR khusus pesanan -> fallback ke QRIS standar Pengaturan
       const rawQrUrl = o.QR_Code_URL || st.QRIS_URL || '';
       const qrLabel = o.QR_Code_URL ? 'QR Pembayaran Khusus' : 'QRIS Pembayaran';
+      const memberContact = [m.Instagram, m.No_WhatsApp].filter(Boolean).join(' • ');
 
       area.innerHTML = `
         <div class="two-col-eq">
           <div class="card no-print">
             <h3 class="h-serif" style="font-size:18px;margin-bottom:10px;">Pratinjau Teks WhatsApp</h3>
             <div class="wa-preview"><div class="wa-bubble" id="waBubbleText">${window.UI.esc(waText)}</div></div>
-            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+            <div class="inv-actions-row">
               <button type="button" class="btn btn-primary btn-sm" id="btnCopyWa">Salin Teks WhatsApp</button>
               <a href="${window.UI.waLink(m.No_WhatsApp, waText)}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Buka WhatsApp</a>
               <a href="#order-form?id=${encodeURIComponent(o.ID_Order)}" class="btn btn-light btn-sm">Atur QR Pesanan</a>
             </div>
           </div>
 
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;" class="no-print">
+          <div class="card invoice-print-host">
+            <div class="inv-toolbar-head no-print">
               <h3 class="h-serif" style="font-size:18px;">Pratinjau Faktur (Gold Theme)</h3>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="inv-actions-row" style="margin-top:0;">
                 <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadPng">Unduh Gambar (.png)</button>
                 <button type="button" class="btn btn-hero btn-sm" id="btnDownloadPdf">Unduh PDF</button>
                 <button type="button" class="btn btn-light btn-sm" id="btnPrintInvoice">Cetak</button>
@@ -2223,41 +2226,63 @@ window.AdminPages = (function () {
             </div>
 
             <div class="invoice-paper" id="invoicePaperCapture">
-              <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--primary);padding-bottom:12px;margin-bottom:14px;gap:10px;">
-                <div>
-                  <div class="brand-script" style="font-size:30px;">${window.UI.esc(st.Nama_Toko)}</div>
+              <div class="inv-head-row">
+                <div style="min-width:0;">
+                  <div class="brand-script inv-brand-title">${window.UI.esc(st.Nama_Toko)}</div>
                   <div class="field-hint">${window.UI.esc(st.Tagline)}</div>
                 </div>
-                <div style="text-align:right;">
+                <div class="inv-head-right">
                   <strong style="color:var(--primary);">NOTA JASTIP</strong>
                   <div class="field-hint">${window.UI.esc(o.ID_Order)}</div>
                   <div style="margin-top:4px;">${window.UI.statusBadge(o.Status_Bayar)}</div>
                 </div>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;gap:12px;">
-                <div><div class="field-hint">Kepada:</div><strong>${window.UI.esc(m.Nama)}</strong><div>${window.UI.esc(m.Instagram || m.No_WhatsApp)}</div></div>
-                <div style="text-align:right;"><div class="field-hint">Event:</div><strong>${window.UI.esc(ev.Nama_Event)}</strong><div>${window.UI.esc(o.Metode_Kirim)}${o.Ekspedisi ? ' (' + window.UI.esc(o.Ekspedisi) + ')' : ''}</div></div>
+
+              <div class="inv-meta-row">
+                <div style="min-width:0;">
+                  <div class="field-hint" style="margin-top:0;">Kepada:</div>
+                  <strong>${window.UI.esc(m.Nama)}</strong>
+                  ${memberContact ? `<div class="inv-meta-sub">${window.UI.esc(memberContact)}</div>` : ''}
+                </div>
+                <div class="inv-meta-right">
+                  <div class="field-hint" style="margin-top:0;">Event:</div>
+                  <strong>${window.UI.esc(ev.Nama_Event)}</strong>
+                  <div class="inv-meta-sub">${window.UI.esc(o.Metode_Kirim)}${o.Ekspedisi ? ' (' + window.UI.esc(o.Ekspedisi) + ')' : ''}</div>
+                  ${o.No_Resi ? `<div class="inv-meta-sub">Resi: ${window.UI.esc(o.No_Resi)}</div>` : ''}
+                </div>
               </div>
-              <table class="table" style="font-size:12.5px;">
-                <thead><tr><th>Barang</th><th>Qty</th><th>Harga</th><th>Fee</th><th>Subtotal</th></tr></thead>
-                <tbody>
-                  ${items.map(it => `<tr>
-                    <td><strong>${window.UI.esc(it.Nama_Snapshot)}</strong>${it.Fee_Diskon === 'Ya' ? `<div class="field-hint" style="color:var(--primary);">Fee diskon dari ${window.UI.rp(it.Fee_Hitung)}</div>` : ''}</td>
-                    <td>${Number(it.Qty) || 1}x</td>
-                    <td class="tabular">${window.UI.rp(it.Harga_Satuan * it.Qty)}</td>
-                    <td class="tabular">${window.UI.rp(it.Fee_Final)}</td>
-                    <td class="tabular"><strong>${window.UI.rp(it.Subtotal)}</strong></td>
-                  </tr>`).join('')}
-                </tbody>
-              </table>
-              <div class="card-ivory" style="padding:12px;border-radius:12px;margin-top:14px;border:1px solid var(--border);">
-                <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Total Barang</span><span>${window.UI.rp(o.Total_Harga)}</span></div>
-                <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Total Fee Jastip</span><span>${window.UI.rp(o.Total_Fee)}</span></div>
-                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px;color:var(--primary-dark);margin-top:6px;"><span>TOTAL BAYAR</span><span>${window.UI.rp(o.Total_Bayar)}</span></div>
+
+              <div class="table-wrap inv-table-wrap">
+                <table class="table inv-table">
+                  <thead>
+                    <tr>
+                      <th>Barang</th>
+                      <th style="text-align:center;">Qty</th>
+                      <th style="text-align:right;">Harga</th>
+                      <th style="text-align:right;">Fee</th>
+                      <th style="text-align:right;">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${items.map(it => `<tr>
+                      <td><strong>${window.UI.esc(it.Nama_Snapshot)}</strong>${it.Fee_Diskon === 'Ya' ? `<div class="field-hint" style="color:var(--primary);">Fee diskon dari ${window.UI.rp(it.Fee_Hitung)}</div>` : ''}</td>
+                      <td style="text-align:center;white-space:nowrap;">${Number(it.Qty) || 1}x</td>
+                      <td class="tabular" style="text-align:right;white-space:nowrap;">${window.UI.rp((Number(it.Harga_Satuan) || 0) * (Number(it.Qty) || 1))}</td>
+                      <td class="tabular" style="text-align:right;white-space:nowrap;">${window.UI.rp(it.Fee_Final)}</td>
+                      <td class="tabular" style="text-align:right;white-space:nowrap;"><strong>${window.UI.rp(it.Subtotal)}</strong></td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="inv-summary-box">
+                <div class="inv-sum-row"><span>Total Barang</span><span class="tabular">${window.UI.rp(o.Total_Harga)}</span></div>
+                <div class="inv-sum-row"><span>Total Fee Jastip</span><span class="tabular">${window.UI.rp(o.Total_Fee)}</span></div>
+                <div class="inv-sum-total"><span>TOTAL BAYAR</span><span class="tabular">${window.UI.rp(o.Total_Bayar)}</span></div>
               </div>
 
               <div class="invoice-pay-qr">
-                <div style="flex:1;font-size:11.5px;white-space:pre-line;color:var(--text-secondary);">
+                <div class="inv-pay-info">
                   <strong style="color:var(--primary-dark);display:block;margin-bottom:4px;">Pembayaran via Transfer / QRIS:</strong>
                   ${window.UI.esc(st.Rekening_Info)}
                 </div>
@@ -2267,10 +2292,11 @@ window.AdminPages = (function () {
                     <div class="invoice-qr-label">${window.UI.esc(qrLabel)}</div>
                   </div>
                 ` : `
-                  <div class="field-hint" style="max-width:140px;text-align:center;">Belum ada QR. Tambah di Edit Pesanan atau QRIS Standar di Pengaturan.</div>
+                  <div class="field-hint no-export no-print" style="max-width:150px;text-align:center;">Belum ada QR. Tambah di Edit Pesanan atau QRIS Standar di Pengaturan.</div>
                 `}
               </div>
-              <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:11px;color:var(--text-secondary);text-align:center;">
+
+              <div class="inv-footer-note">
                 ${window.UI.esc(st.Teks_Penutup)}
               </div>
             </div>
@@ -2278,7 +2304,7 @@ window.AdminPages = (function () {
         </div>
       `;
 
-      // Pre-resolve QR image sebagai data URI via Apps Script (bebas CORS untuk preview & PNG)
+      // Pre-resolve QR image sebagai data URI via Apps Script (bebas CORS untuk preview, PNG & print)
       if (rawQrUrl) {
         const imgEl = document.getElementById('invoiceQrImg');
         if (imgEl) {
@@ -2305,8 +2331,8 @@ window.AdminPages = (function () {
         if (!window.html2canvas) return window.UI.toast('Library PNG sedang dimuat, coba sebentar lagi...', 'warn');
         const btn = document.getElementById('btnDownloadPng');
         btn.disabled = true; btn.textContent = 'Membuat PNG...';
+        let host = null;
         try {
-          // Pastikan QR sudah jadi data URI sebelum capture
           if (rawQrUrl) {
             const img = document.getElementById('invoiceQrImg');
             if (img && !img.src.startsWith('data:image/')) {
@@ -2314,8 +2340,25 @@ window.AdminPages = (function () {
               if (safeUri) img.src = safeUri;
             }
           }
-          const target = document.getElementById('invoicePaperCapture');
-          const canvas = await window.html2canvas(target, { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, logging: false });
+          // Render salinan offscreen berlebar tetap 680px agar PNG dari Mobile maupun Desktop 100% identik dengan Pratinjau!
+          const orig = document.getElementById('invoicePaperCapture');
+          host = document.createElement('div');
+          host.className = 'inv-export-stage';
+          const clone = orig.cloneNode(true);
+          clone.id = 'invoicePaperExportClone';
+          clone.classList.add('inv-export-snapshot');
+          clone.querySelectorAll('.no-export').forEach(el => el.remove());
+          host.appendChild(clone);
+          document.body.appendChild(host);
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            width: 680,
+            windowWidth: 1024,
+            backgroundColor: '#FFFFFF',
+            useCORS: true,
+            logging: false
+          });
           const link = document.createElement('a');
           link.download = `Nota_${o.ID_Order}_${m.Nama.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
           link.href = canvas.toDataURL('image/png');
@@ -2324,6 +2367,7 @@ window.AdminPages = (function () {
         } catch (err) {
           window.UI.toast('Gagal membuat PNG: ' + err.message, 'err');
         } finally {
+          if (host && host.parentNode) host.parentNode.removeChild(host);
           btn.disabled = false; btn.textContent = 'Unduh Gambar (.png)';
         }
       };
@@ -2373,20 +2417,43 @@ window.AdminPages = (function () {
       <div class="two-col">
         <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="card">
-            <h3 class="h-serif" style="font-size:18px;margin-bottom:12px;">Tiering Fee Berdasarkan Harga Barang</h3>
-            <div class="table-wrap">
-              <table class="table">
-                <thead><tr><th>Label</th><th>Min (Rp)</th><th>Max (0=&infin;)</th><th>Tipe</th><th>Nilai</th></tr></thead>
-                <tbody>
-                  ${tiers.map(t => `<tr>
-                    <td><input id="feeLabel_${window.UI.esc(t.ID_Rule)}" name="feeLabel_${window.UI.esc(t.ID_Rule)}" aria-label="Label aturan ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Label" style="min-height:36px;" value="${window.UI.esc(t.Label)}" /></td>
-                    <td><input type="number" id="feeMin_${window.UI.esc(t.ID_Rule)}" name="feeMin_${window.UI.esc(t.ID_Rule)}" aria-label="Harga minimal ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Min_Harga" style="min-height:36px;width:105px;" value="${Number(t.Min_Harga) || 0}" /></td>
-                    <td><input type="number" id="feeMax_${window.UI.esc(t.ID_Rule)}" name="feeMax_${window.UI.esc(t.ID_Rule)}" aria-label="Harga maksimal ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Max_Harga" style="min-height:36px;width:105px;" value="${Number(t.Max_Harga) || 0}" /></td>
-                    <td><select id="feeTipe_${window.UI.esc(t.ID_Rule)}" name="feeTipe_${window.UI.esc(t.ID_Rule)}" aria-label="Tipe fee ${window.UI.esc(t.ID_Rule)}" class="select fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Tipe_Fee" style="min-height:36px;width:105px;"><option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option><option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option></select></td>
-                    <td><input type="number" id="feeVal_${window.UI.esc(t.ID_Rule)}" name="feeVal_${window.UI.esc(t.ID_Rule)}" aria-label="Nilai fee ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Nilai" style="min-height:36px;width:95px;" value="${Number(t.Nilai) || 0}" /></td>
-                  </tr>`).join('')}
-                </tbody>
-              </table>
+            <h3 class="h-serif" style="font-size:18px;margin-bottom:4px;">Tiering Fee Berdasarkan Harga Barang</h3>
+            <p class="field-hint" style="margin:0 0 14px;">Atur rentang harga barang (isi <strong>0</strong> pada Max untuk tanpa batas) dan nilai komisi jastip.</p>
+            <div class="fee-tier-list">
+              <div class="fee-tier-head" aria-hidden="true">
+                <span>Label Rentang</span>
+                <span>Min (Rp)</span>
+                <span>Max (0=&infin;)</span>
+                <span>Tipe Fee</span>
+                <span>Nilai</span>
+              </div>
+              ${tiers.map(t => `
+                <div class="fee-tier-row">
+                  <div class="fee-tier-cell fee-tier-label-cell">
+                    <label class="fee-field-label" for="feeLabel_${window.UI.esc(t.ID_Rule)}">Label Rentang Harga</label>
+                    <input id="feeLabel_${window.UI.esc(t.ID_Rule)}" name="feeLabel_${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Label" value="${window.UI.esc(t.Label)}" />
+                  </div>
+                  <div class="fee-tier-cell">
+                    <label class="fee-field-label" for="feeMin_${window.UI.esc(t.ID_Rule)}">Min (Rp)</label>
+                    <input type="number" id="feeMin_${window.UI.esc(t.ID_Rule)}" name="feeMin_${window.UI.esc(t.ID_Rule)}" class="input tabular fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Min_Harga" value="${Number(t.Min_Harga) || 0}" />
+                  </div>
+                  <div class="fee-tier-cell">
+                    <label class="fee-field-label" for="feeMax_${window.UI.esc(t.ID_Rule)}">Max (0 = &infin;)</label>
+                    <input type="number" id="feeMax_${window.UI.esc(t.ID_Rule)}" name="feeMax_${window.UI.esc(t.ID_Rule)}" class="input tabular fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Max_Harga" value="${Number(t.Max_Harga) || 0}" />
+                  </div>
+                  <div class="fee-tier-cell">
+                    <label class="fee-field-label" for="feeTipe_${window.UI.esc(t.ID_Rule)}">Tipe Fee</label>
+                    <select id="feeTipe_${window.UI.esc(t.ID_Rule)}" name="feeTipe_${window.UI.esc(t.ID_Rule)}" class="select fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Tipe_Fee">
+                      <option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option>
+                      <option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option>
+                    </select>
+                  </div>
+                  <div class="fee-tier-cell">
+                    <label class="fee-field-label" for="feeVal_${window.UI.esc(t.ID_Rule)}">Nilai Komisi</label>
+                    <input type="number" id="feeVal_${window.UI.esc(t.ID_Rule)}" name="feeVal_${window.UI.esc(t.ID_Rule)}" class="input tabular fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Nilai" value="${Number(t.Nilai) || 0}" />
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
 
