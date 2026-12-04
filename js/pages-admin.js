@@ -77,11 +77,11 @@ window.AdminPages = (function () {
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <h3 class="h-serif" style="font-size:18px;">Tabel Pesanan Terbaru</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="dashOrderSearch" class="input" style="min-height:36px;width:210px;" placeholder="Cari member / ID..." />
-            <select id="dashPayFilter" class="select" style="min-height:36px;width:auto;">
+            <input id="dashOrderSearch" name="dashOrderSearch" aria-label="Cari pesanan" class="input" style="min-height:36px;width:210px;" placeholder="Cari member / ID..." />
+            <select id="dashPayFilter" name="dashPayFilter" aria-label="Filter Status Pembayaran" class="select" style="min-height:36px;width:auto;">
               <option value="Semua">Bayar: Semua</option><option value="Lunas">Lunas</option><option value="Belum">Belum</option>
             </select>
-            <select id="dashShipFilter" class="select" style="min-height:36px;width:auto;">
+            <select id="dashShipFilter" name="dashShipFilter" aria-label="Filter Status Pengiriman" class="select" style="min-height:36px;width:auto;">
               <option value="Semua">Kirim: Semua</option><option value="Belum dikirim">Belum dikirim</option><option value="Dikirim">Dikirim</option><option value="Selesai">Selesai</option>
             </select>
           </div>
@@ -275,7 +275,7 @@ window.AdminPages = (function () {
           <button type="button" class="ev-pill-btn ${evFilter.status === 'Selesai' ? 'active' : ''}" data-st="Selesai">Selesai (${doneEvents.length})</button>
         </div>
         <div style="flex:0 1 280px;width:100%;">
-          <input id="evSearchInput" class="input" style="min-height:38px;" placeholder="Cari nama event, kode, atau lokasi..." value="${window.UI.esc(evFilter.q)}" />
+          <input id="evSearchInput" name="evSearchInput" aria-label="Cari event" class="input" style="min-height:38px;" placeholder="Cari nama event, kode, atau lokasi..." value="${window.UI.esc(evFilter.q)}" />
         </div>
       </div>
 
@@ -499,19 +499,19 @@ window.AdminPages = (function () {
     window.UI.openModal(
       isEdit ? 'Ubah Event / Trip' : 'Tambah Event Baru',
       `<form id="eventForm" class="form-grid">
-        <div class="form-full"><label class="field-label">Nama Event *</label><input name="Nama_Event" class="input" required value="${window.UI.esc(d.Nama_Event)}" placeholder="Contoh: Jakarta X Beauty 2026" /></div>
-        <div><label class="field-label">Lokasi</label><input name="Lokasi" class="input" value="${window.UI.esc(d.Lokasi)}" /></div>
-        <div><label class="field-label">Tanggal Event</label><input name="Tanggal" class="input" value="${window.UI.esc(d.Tanggal)}" placeholder="3 – 6 Desember 2026" /></div>
-        <div><label class="field-label">Batas Tutup PO</label><input name="Tutup_PO" class="input" value="${window.UI.esc(d.Tutup_PO)}" placeholder="2 Des 2026 22:00 WIB" /></div>
-        <div><label class="field-label">Status</label>
-          <select name="Status" class="select">
+        <div class="form-full"><label class="field-label" for="evModalNama">Nama Event *</label><input id="evModalNama" name="Nama_Event" class="input" required value="${window.UI.esc(d.Nama_Event)}" placeholder="Contoh: Jakarta X Beauty 2026" /></div>
+        <div><label class="field-label" for="evModalLokasi">Lokasi</label><input id="evModalLokasi" name="Lokasi" class="input" value="${window.UI.esc(d.Lokasi)}" /></div>
+        <div><label class="field-label" for="evModalTanggal">Tanggal Event</label><input id="evModalTanggal" name="Tanggal" class="input" value="${window.UI.esc(d.Tanggal)}" placeholder="3 – 6 Desember 2026" /></div>
+        <div><label class="field-label" for="evModalTutupPO">Batas Tutup PO</label><input id="evModalTutupPO" name="Tutup_PO" class="input" value="${window.UI.esc(d.Tutup_PO)}" placeholder="2 Des 2026 22:00 WIB" /></div>
+        <div><label class="field-label" for="evModalStatus">Status</label>
+          <select id="evModalStatus" name="Status" class="select">
             <option value="Draft" ${d.Status === 'Draft' ? 'selected' : ''}>Draft</option>
             <option value="Aktif" ${d.Status === 'Aktif' ? 'selected' : ''}>Aktif (Tampil di Publik)</option>
             <option value="Selesai" ${d.Status === 'Selesai' ? 'selected' : ''}>Selesai / Arsip</option>
           </select>
         </div>
-        <div><label class="field-label">Target Omzet (Rp)</label><input name="Target_Omzet" type="number" class="input" value="${Number(d.Target_Omzet) || 0}" /></div>
-        <div><label class="field-label">Kuota Bagasi (kg)</label><input name="Kuota_Bagasi" type="number" class="input" value="${Number(d.Kuota_Bagasi) || 50}" /></div>
+        <div><label class="field-label" for="evModalTargetOmzet">Target Omzet (Rp)</label><input id="evModalTargetOmzet" name="Target_Omzet" type="number" class="input" value="${Number(d.Target_Omzet) || 0}" /></div>
+        <div><label class="field-label" for="evModalKuotaBagasi">Kuota Bagasi (kg)</label><input id="evModalKuotaBagasi" name="Kuota_Bagasi" type="number" class="input" value="${Number(d.Kuota_Bagasi) || 50}" /></div>
       </form>`,
       `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button>
        <button type="button" class="btn btn-hero btn-sm" id="btnSaveEvent">Simpan Event</button>`
@@ -580,8 +580,8 @@ window.AdminPages = (function () {
 
       <div class="card">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          <input id="catAdminSearch" class="input" style="max-width:300px;min-height:38px;" placeholder="Cari nama, kode, kategori..." />
-          <select id="catAdminStatus" class="select" style="width:auto;min-height:38px;">
+          <input id="catAdminSearch" name="catAdminSearch" aria-label="Cari barang katalog" class="input" style="max-width:300px;min-height:38px;" placeholder="Cari nama, kode, kategori..." />
+          <select id="catAdminStatus" name="catAdminStatus" aria-label="Filter status katalog" class="select" style="width:auto;min-height:38px;">
             <option value="Semua">Status: Semua</option><option value="Available">Available</option><option value="Tidak Available">Tidak Available</option>
           </select>
         </div>
@@ -604,7 +604,7 @@ window.AdminPages = (function () {
       document.getElementById('catAdminTable').innerHTML = `
         <table class="table cat-admin-table">
           <thead><tr>
-            <th style="width:36px;"><input type="checkbox" id="chkAllItems" ${paged.items.length > 0 && paged.items.every(i => selectedItemIds.has(i.ID_Item)) ? 'checked' : ''} aria-label="Pilih semua barang di halaman ini" /></th>
+            <th style="width:36px;"><input type="checkbox" id="chkAllItems" name="chkAllItems" ${paged.items.length > 0 && paged.items.every(i => selectedItemIds.has(i.ID_Item)) ? 'checked' : ''} aria-label="Pilih semua barang di halaman ini" /></th>
             <th class="col-prod">Produk</th>
             <th class="col-cat">Kategori</th>
             <th class="col-price">Harga Barang</th>
@@ -617,7 +617,7 @@ window.AdminPages = (function () {
             ${paged.items.length ? paged.items.map(i => {
               const fee = window.Store.computeUnitFee(i.Harga_Satuan, i.Berat_gram, i.Tipe_AddOn);
               return `<tr>
-                <td><input type="checkbox" class="chk-item" data-id="${window.UI.esc(i.ID_Item)}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
+                <td><input type="checkbox" id="chkItem_${window.UI.esc(i.ID_Item)}" name="chkItem_${window.UI.esc(i.ID_Item)}" class="chk-item" data-id="${window.UI.esc(i.ID_Item)}" aria-label="Pilih ${window.UI.esc(i.Nama)}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
                 <td class="col-prod">
                   <div style="display:flex;align-items:center;gap:10px;">
                     ${i.URL_Gambar ? `<img src="${window.UI.esc(i.URL_Gambar)}" class="thumb-sm" alt="" />` : `<div class="thumb-sm" style="display:grid;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`}
@@ -633,7 +633,7 @@ window.AdminPages = (function () {
                 <td class="col-weight">${Number(i.Berat_gram) || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
                 <td class="col-avail">
                   <label class="switch" aria-label="Toggle ketersediaan ${window.UI.esc(i.Nama)}">
-                    <input type="checkbox" class="toggle-avail" data-id="${window.UI.esc(i.ID_Item)}" ${i.Status === 'Available' ? 'checked' : ''} />
+                    <input type="checkbox" id="toggleAvail_${window.UI.esc(i.ID_Item)}" name="toggleAvail_${window.UI.esc(i.ID_Item)}" class="toggle-avail" data-id="${window.UI.esc(i.ID_Item)}" ${i.Status === 'Available' ? 'checked' : ''} />
                     <span class="slider"></span>
                   </label>
                 </td>
@@ -810,28 +810,28 @@ window.AdminPages = (function () {
             <div class="form-grid">
               <div class="form-full">
                 <label class="field-label" for="ifEvent">Event / Trip Terkait *</label>
-                <select id="ifEvent" class="select">
+                <select id="ifEvent" name="ifEvent" class="select">
                   ${window.UI.sortDesc(window.appState.events).map(e => `<option value="${window.UI.esc(e.ID_Event)}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)} (${window.UI.esc(e.Status)})</option>`).join('')}
                 </select>
               </div>
               <div class="form-full">
                 <label class="field-label" for="ifNama">Nama Lengkap Produk *</label>
-                <input id="ifNama" class="input" value="${window.UI.esc(draft.Nama)}" placeholder="Contoh: Somethinc Calm Down Skinpair Barrier Serum 50ml" />
+                <input id="ifNama" name="ifNama" class="input" value="${window.UI.esc(draft.Nama)}" placeholder="Contoh: Somethinc Calm Down Skinpair Barrier Serum 50ml" />
               </div>
               <div>
                 <label class="field-label" for="ifKode">Kode Barang / SKU *</label>
-                <input id="ifKode" class="input" value="${window.UI.esc(draft.Kode)}" placeholder="JXB-001" />
+                <input id="ifKode" name="ifKode" class="input" value="${window.UI.esc(draft.Kode)}" placeholder="JXB-001" />
               </div>
               <div>
                 <label class="field-label" for="ifKategori">Kategori / Brand</label>
-                <input id="ifKategori" class="input" value="${window.UI.esc(draft.Kategori)}" placeholder="Skincare / Makeup / Parfum" />
+                <input id="ifKategori" name="ifKategori" class="input" value="${window.UI.esc(draft.Kategori)}" placeholder="Skincare / Makeup / Parfum" />
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
                   ${popularCats.map(c => `<button type="button" class="chip-var if-cat-pick" data-cat="${c}">${c}</button>`).join('')}
                 </div>
               </div>
               <div class="form-full">
                 <label class="field-label" for="ifKet">Deskripsi &amp; Instruksi Khusus Booth</label>
-                <textarea id="ifKet" class="textarea" placeholder="Tulis shade, varian, lokasi booth, atau catatan belanja untuk pelanggan &amp; runner...">${window.UI.esc(draft.Keterangan)}</textarea>
+                <textarea id="ifKet" name="ifKet" class="textarea" placeholder="Tulis shade, varian, lokasi booth, atau catatan belanja untuk pelanggan &amp; runner...">${window.UI.esc(draft.Keterangan)}</textarea>
               </div>
             </div>
           </div>
@@ -863,13 +863,13 @@ window.AdminPages = (function () {
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <label class="btn btn-hero btn-sm" style="cursor:pointer;">
                     Unggah Foto Produk
-                    <input type="file" id="ifPhotoFile" accept="image/*" hidden />
+                    <input type="file" id="ifPhotoFile" name="ifPhotoFile" accept="image/*" hidden />
                   </label>
                   <button type="button" class="btn btn-danger btn-sm ${draft.URL_Gambar ? '' : 'hidden'}" id="btnRemoveItemPhoto">Hapus Foto</button>
                 </div>
                 <div>
                   <label class="field-hint" for="ifUrlGambar" style="display:block;margin-bottom:4px;">Atau tempel URL gambar langsung:</label>
-                  <input id="ifUrlGambar" class="input" style="min-height:38px;" value="${window.UI.esc(draft.URL_Gambar)}" placeholder="https://..." />
+                  <input id="ifUrlGambar" name="ifUrlGambar" class="input" style="min-height:38px;" value="${window.UI.esc(draft.URL_Gambar)}" placeholder="https://..." />
                 </div>
                 <div class="field-hint" id="ifUploadStatus">Otomatis dikompres &lt;1MB ke folder Katalog_Gambar Google Drive.</div>
               </div>
@@ -896,7 +896,7 @@ window.AdminPages = (function () {
             <div class="form-grid">
               <div>
                 <label class="field-label" for="ifHarga">Harga Barang / Promo Venue (IDR) *</label>
-                <input id="ifHarga" type="number" min="0" class="input" value="${Number(draft.Harga_Satuan) || 0}" />
+                <input id="ifHarga" name="ifHarga" type="number" min="0" class="input" value="${Number(draft.Harga_Satuan) || 0}" />
                 <div class="field-hint">Harga asli barang di booth (belum termasuk fee jastip).</div>
               </div>
               <div class="card-ivory" style="padding:12px 14px;border-radius:14px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;">
@@ -933,12 +933,12 @@ window.AdminPages = (function () {
             <div class="form-grid">
               <div>
                 <label class="field-label" for="ifBerat">Estimasi Berat Barang (Gram)</label>
-                <input id="ifBerat" type="number" min="0" class="input" value="${Number(draft.Berat_gram) || 0}" />
+                <input id="ifBerat" name="ifBerat" type="number" min="0" class="input" value="${Number(draft.Berat_gram) || 0}" />
                 <div class="field-hint">Berat &gt;400gr otomatis menambah add-on berat (+${window.UI.rp(weightRule.Nilai)}).</div>
               </div>
               <div>
                 <label class="field-label" for="ifStatus">Status Ketersediaan Venue</label>
-                <select id="ifStatus" class="select">
+                <select id="ifStatus" name="ifStatus" class="select">
                   <option value="Available" ${draft.Status === 'Available' ? 'selected' : ''}>Available (Tersedia)</option>
                   <option value="Tidak Available" ${draft.Status !== 'Available' ? 'selected' : ''}>Tidak Available / Draf</option>
                 </select>
@@ -946,31 +946,31 @@ window.AdminPages = (function () {
             </div>
 
             <div style="margin-top:14px;">
-              <label class="field-label">Aturan Tambahan &amp; Handling Logistik Khusus</label>
+              <div class="field-label">Aturan Tambahan &amp; Handling Logistik Khusus</div>
               <div class="addon-cards-grid">
                 <label class="addon-opt-card ${!draft.Tipe_AddOn ? 'selected' : ''}" data-addon-card="">
-                  <input type="radio" name="ifAddonRadio" value="" ${!draft.Tipe_AddOn ? 'checked' : ''} />
+                  <input type="radio" id="ifAddonReguler" name="ifAddonRadio" value="" ${!draft.Tipe_AddOn ? 'checked' : ''} />
                   <div>
                     <strong style="font-size:13px;">Reguler (Tanpa Add-on)</strong>
                     <div class="field-hint" style="margin:2px 0 0;">Mengikuti tarif tier harga standar</div>
                   </div>
                 </label>
                 <label class="addon-opt-card ${draft.Tipe_AddOn === 'Flash Sale' ? 'selected' : ''}" data-addon-card="Flash Sale">
-                  <input type="radio" name="ifAddonRadio" value="Flash Sale" ${draft.Tipe_AddOn === 'Flash Sale' ? 'checked' : ''} />
+                  <input type="radio" id="ifAddonFlash" name="ifAddonRadio" value="Flash Sale" ${draft.Tipe_AddOn === 'Flash Sale' ? 'checked' : ''} />
                   <div>
                     <strong style="font-size:13px;">Flash Sale (+${window.UI.rp(flashRule.Nilai)})</strong>
                     <div class="field-hint" style="margin:2px 0 0;">Antrean jam flash sale terbatas di booth</div>
                   </div>
                 </label>
                 <label class="addon-opt-card ${draft.Tipe_AddOn === 'Bundling' ? 'selected' : ''}" data-addon-card="Bundling">
-                  <input type="radio" name="ifAddonRadio" value="Bundling" ${draft.Tipe_AddOn === 'Bundling' ? 'checked' : ''} />
+                  <input type="radio" id="ifAddonBundling" name="ifAddonRadio" value="Bundling" ${draft.Tipe_AddOn === 'Bundling' ? 'checked' : ''} />
                   <div>
                     <strong style="font-size:13px;">Bundling / Big1 (+${window.UI.rp(bundleRule.Nilai)})</strong>
                     <div class="field-hint" style="margin:2px 0 0;">Paket promo bundling atau buy 1 get 1</div>
                   </div>
                 </label>
                 <div class="addon-opt-card" id="ifWeightAutoCard">
-                  <input type="checkbox" id="ifWeightAutoChk" disabled />
+                  <input type="checkbox" id="ifWeightAutoChk" name="ifWeightAutoChk" aria-label="Add-on berat di atas 400 gram" disabled />
                   <div>
                     <strong style="font-size:13px;">Berat &gt; 400gr (+${window.UI.rp(weightRule.Nilai)})</strong>
                     <div class="field-hint" style="margin:2px 0 0;" id="ifWeightAutoHint">Aktif otomatis saat berat di atas 400 gram</div>
@@ -995,7 +995,7 @@ window.AdminPages = (function () {
                 <div class="field-hint" style="margin:0;">Bisa di-toggle sewaktu-waktu saat event</div>
               </div>
               <label class="switch" aria-label="Toggle Ketersediaan Venue">
-                <input type="checkbox" id="ifStatusQuickToggle" ${draft.Status === 'Available' ? 'checked' : ''} />
+                <input type="checkbox" id="ifStatusQuickToggle" name="ifStatusQuickToggle" ${draft.Status === 'Available' ? 'checked' : ''} />
                 <span class="slider"></span>
               </label>
             </div>
@@ -1268,7 +1268,7 @@ window.AdminPages = (function () {
             <strong>Unggah File Excel (.xlsx / .csv)</strong>
             <div class="field-hint">Kode barang yang sama dalam satu event akan diperbarui (upsert), bukan digandakan.</div>
           </div>
-          <label class="btn btn-hero btn-sm" style="cursor:pointer;">Pilih File Excel<input type="file" id="inExcelFile" accept=".xlsx,.xls,.csv" hidden /></label>
+          <label class="btn btn-hero btn-sm" style="cursor:pointer;">Pilih File Excel<input type="file" id="inExcelFile" name="inExcelFile" accept=".xlsx,.xls,.csv" hidden /></label>
         </div>
       </div>
       <div id="excelPreviewBox" class="card hidden"></div>
@@ -1411,7 +1411,7 @@ window.AdminPages = (function () {
         <button type="button" class="btn btn-hero btn-sm" id="btnAddMember">+ Tambah Member</button>
       </div>
       <div class="card">
-        <input id="mbrSearch" class="input" style="max-width:320px;min-height:38px;margin-bottom:14px;" placeholder="Cari nama, WA, Instagram..." />
+        <input id="mbrSearch" name="mbrSearch" aria-label="Cari member" class="input" style="max-width:320px;min-height:38px;margin-bottom:14px;" placeholder="Cari nama, WA, Instagram..." />
         <div class="table-wrap" id="mbrTableWrap"></div>
         <div id="mbrPg"></div>
       </div>
@@ -1454,13 +1454,13 @@ window.AdminPages = (function () {
     window.UI.openModal(
       mbr ? 'Ubah Data Member' : 'Tambah Member Baru',
       `<form id="mbrForm" class="form-grid">
-        <div class="form-full"><label class="field-label">Nama Lengkap *</label><input name="Nama" class="input" required value="${window.UI.esc(d.Nama)}" /></div>
-        <div><label class="field-label">No. WhatsApp</label><input name="No_WhatsApp" class="input" value="${window.UI.esc(d.No_WhatsApp)}" placeholder="0812xxxxxxxx" /></div>
-        <div><label class="field-label">Instagram</label><input name="Instagram" class="input" value="${window.UI.esc(d.Instagram)}" placeholder="@username" /></div>
-        <div class="form-full"><label class="field-label">Alamat Pengiriman</label><textarea name="Alamat" class="textarea">${window.UI.esc(d.Alamat)}</textarea></div>
-        <div><label class="field-label">Catatan</label><input name="Catatan" class="input" value="${window.UI.esc(d.Catatan)}" /></div>
-        <div><label class="field-label">Status</label>
-          <select name="Status_Aktif" class="select">
+        <div class="form-full"><label class="field-label" for="mbrModalNama">Nama Lengkap *</label><input id="mbrModalNama" name="Nama" class="input" required value="${window.UI.esc(d.Nama)}" /></div>
+        <div><label class="field-label" for="mbrModalWa">No. WhatsApp</label><input id="mbrModalWa" name="No_WhatsApp" class="input" value="${window.UI.esc(d.No_WhatsApp)}" placeholder="0812xxxxxxxx" /></div>
+        <div><label class="field-label" for="mbrModalIg">Instagram</label><input id="mbrModalIg" name="Instagram" class="input" value="${window.UI.esc(d.Instagram)}" placeholder="@username" /></div>
+        <div class="form-full"><label class="field-label" for="mbrModalAlamat">Alamat Pengiriman</label><textarea id="mbrModalAlamat" name="Alamat" class="textarea">${window.UI.esc(d.Alamat)}</textarea></div>
+        <div><label class="field-label" for="mbrModalCatatan">Catatan</label><input id="mbrModalCatatan" name="Catatan" class="input" value="${window.UI.esc(d.Catatan)}" /></div>
+        <div><label class="field-label" for="mbrModalStatus">Status</label>
+          <select id="mbrModalStatus" name="Status_Aktif" class="select">
             <option value="Aktif" ${d.Status_Aktif !== 'Tidak' ? 'selected' : ''}>Aktif</option>
             <option value="Tidak" ${d.Status_Aktif === 'Tidak' ? 'selected' : ''}>Nonaktif</option>
           </select>
@@ -1509,9 +1509,9 @@ window.AdminPages = (function () {
       </div>
       <div class="card">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          <input id="ordSearch" class="input" style="max-width:280px;min-height:38px;" placeholder="Cari member atau ID pesanan..." />
-          <select id="ordPayF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Bayar: Semua</option><option value="Lunas">Lunas</option><option value="Belum">Belum</option></select>
-          <select id="ordShipF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Kirim: Semua</option><option value="COD">COD</option><option value="Ekspedisi">Ekspedisi</option></select>
+          <input id="ordSearch" name="ordSearch" aria-label="Cari pesanan" class="input" style="max-width:280px;min-height:38px;" placeholder="Cari member atau ID pesanan..." />
+          <select id="ordPayF" name="ordPayF" aria-label="Filter status pembayaran pesanan" class="select" style="width:auto;min-height:38px;"><option value="Semua">Bayar: Semua</option><option value="Lunas">Lunas</option><option value="Belum">Belum</option></select>
+          <select id="ordShipF" name="ordShipF" aria-label="Filter metode pengiriman pesanan" class="select" style="width:auto;min-height:38px;"><option value="Semua">Kirim: Semua</option><option value="COD">COD</option><option value="Ekspedisi">Ekspedisi</option></select>
         </div>
         <div class="table-wrap" id="ordTableWrap"></div>
         <div id="ordPg"></div>
@@ -1623,7 +1623,7 @@ window.AdminPages = (function () {
                 <div class="field-label-row">
                   <label class="field-label" for="ofEvent">Event / Trip</label>
                 </div>
-                <select id="ofEvent" class="select">
+                <select id="ofEvent" name="ofEvent" class="select">
                   ${window.appState.events.map(e => `<option value="${window.UI.esc(e.ID_Event)}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)}</option>`).join('')}
                 </select>
               </div>
@@ -1632,7 +1632,7 @@ window.AdminPages = (function () {
                   <label class="field-label" for="ofMember">Member Pemesan</label>
                   <button type="button" class="btn-inline-link" id="btnQuickNewMbr">+ Member Baru</button>
                 </div>
-                <select id="ofMember" class="select">
+                <select id="ofMember" name="ofMember" class="select">
                   ${window.UI.sortDesc(window.appState.members).map(m => `<option value="${window.UI.esc(m.ID_Member)}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
                 </select>
               </div>
@@ -1652,7 +1652,7 @@ window.AdminPages = (function () {
                 </button>
                 <div class="cat-combo-panel hidden" id="ofCatalogPanel" role="listbox">
                   <div class="cat-combo-search-wrap">
-                    <input type="search" id="ofCatalogSearch" class="cat-combo-search" placeholder="Cari nama barang, kode SKU, atau kategori..." autocomplete="off" />
+                    <input type="search" id="ofCatalogSearch" name="ofCatalogSearch" aria-label="Cari barang katalog event" class="cat-combo-search" placeholder="Cari nama barang, kode SKU, atau kategori..." autocomplete="off" />
                     <div class="cat-combo-meta" id="ofCatalogMeta"></div>
                   </div>
                   <div class="cat-combo-list" id="ofCatalogList"></div>
@@ -1666,30 +1666,30 @@ window.AdminPages = (function () {
           <div class="card">
             <h3 class="h-serif" style="font-size:17px;margin-bottom:12px;">3. Pembayaran, QR Code &amp; Pengiriman</h3>
             <div class="form-grid">
-              <div><label class="field-label">Status Pembayaran</label>
-                <select id="ofPay" class="select">
+              <div><label class="field-label" for="ofPay">Status Pembayaran</label>
+                <select id="ofPay" name="ofPay" class="select">
                   <option value="Belum" ${draft.Status_Bayar !== 'Lunas' ? 'selected' : ''}>Belum Lunas</option>
                   <option value="Lunas" ${draft.Status_Bayar === 'Lunas' ? 'selected' : ''}>Lunas</option>
                 </select>
               </div>
-              <div><label class="field-label">Metode Kirim</label>
-                <select id="ofMethod" class="select">
+              <div><label class="field-label" for="ofMethod">Metode Kirim</label>
+                <select id="ofMethod" name="ofMethod" class="select">
                   <option value="Ekspedisi" ${draft.Metode_Kirim === 'Ekspedisi' ? 'selected' : ''}>Ekspedisi</option>
                   <option value="COD" ${draft.Metode_Kirim === 'COD' ? 'selected' : ''}>COD</option>
                 </select>
               </div>
-              <div><label class="field-label">Nama Ekspedisi</label><input id="ofExp" class="input" value="${window.UI.esc(draft.Ekspedisi)}" placeholder="Paxel / J&T / SiCepat" /></div>
-              <div><label class="field-label">No. Resi</label><input id="ofResi" class="input" value="${window.UI.esc(draft.No_Resi)}" /></div>
-              <div class="form-full"><label class="field-label">Catatan Pesanan</label><input id="ofNote" class="input" value="${window.UI.esc(draft.Catatan)}" /></div>
+              <div><label class="field-label" for="ofExp">Nama Ekspedisi</label><input id="ofExp" name="ofExp" class="input" value="${window.UI.esc(draft.Ekspedisi)}" placeholder="Paxel / J&T / SiCepat" /></div>
+              <div><label class="field-label" for="ofResi">No. Resi</label><input id="ofResi" name="ofResi" class="input" value="${window.UI.esc(draft.No_Resi)}" /></div>
+              <div class="form-full"><label class="field-label" for="ofNote">Catatan Pesanan</label><input id="ofNote" name="ofNote" class="input" value="${window.UI.esc(draft.Catatan)}" /></div>
 
               <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
-                <label class="field-label">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
+                <label class="field-label" for="ofQrUrl">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
                 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
                   <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(draft.QR_Code_URL)}" alt="Preview QR" />
                   <div style="flex:1;min-width:200px;">
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      <input id="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
-                      <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" accept="image/*" hidden /></label>
+                      <input id="ofQrUrl" name="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
+                      <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" name="ofQrFile" accept="image/*" hidden /></label>
                       <button type="button" class="btn btn-ghost btn-sm" id="btnClearOrderQr">Hapus</button>
                     </div>
                     <div class="field-hint" id="ofQrHint">Jika dikosongkan, nota PDF &amp; PNG otomatis menggunakan <strong>QRIS Standar</strong> dari menu Pengaturan.</div>
@@ -1856,29 +1856,29 @@ window.AdminPages = (function () {
           return `
             <div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff;">
               <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-                <input class="input line-name" data-idx="${idx}" style="min-height:36px;font-weight:600;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${window.UI.esc(it.Nama_Snapshot)}" ${isCatalogItem ? 'readonly title="Nama produk mengikuti katalog resmi"' : ''} />
+                <input id="ordLineName_${idx}" name="ordLineName_${idx}" aria-label="Nama barang baris ${idx + 1}" class="input line-name" data-idx="${idx}" style="min-height:36px;font-weight:600;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${window.UI.esc(it.Nama_Snapshot)}" ${isCatalogItem ? 'readonly title="Nama produk mengikuti katalog resmi"' : ''} />
                 ${isCatalogItem ? '<span class="badge badge-ok" style="flex-shrink:0;">Katalog</span>' : '<span class="badge badge-act" style="flex-shrink:0;">Manual</span>'}
                 <button type="button" class="btn btn-danger btn-xs line-del" data-idx="${idx}">Hapus</button>
               </div>
               <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
-                <div><label class="field-hint">Harga Satuan</label><input type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Harga_Satuan) || 0}" ${isCatalogItem ? 'readonly title="Harga diverifikasi dari katalog server"' : ''} /></div>
-                <div><label class="field-hint">Qty</label><input type="number" min="1" max="999" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
-                <div><label class="field-hint">Add-on</label>
-                  <select class="select line-addon" data-idx="${idx}" style="min-height:36px;" ${isCatalogItem ? 'disabled title="Add-on mengikuti katalog server"' : ''}>
+                <div><label class="field-hint" for="ordLinePrice_${idx}">Harga Satuan</label><input id="ordLinePrice_${idx}" name="ordLinePrice_${idx}" type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Harga_Satuan) || 0}" ${isCatalogItem ? 'readonly title="Harga diverifikasi dari katalog server"' : ''} /></div>
+                <div><label class="field-hint" for="ordLineQty_${idx}">Qty</label><input id="ordLineQty_${idx}" name="ordLineQty_${idx}" type="number" min="1" max="999" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
+                <div><label class="field-hint" for="ordLineAddon_${idx}">Add-on</label>
+                  <select id="ordLineAddon_${idx}" name="ordLineAddon_${idx}" class="select line-addon" data-idx="${idx}" style="min-height:36px;" ${isCatalogItem ? 'disabled title="Add-on mengikuti katalog server"' : ''}>
                     <option value="" ${!it.AddOn_Snapshot ? 'selected' : ''}>Standar</option>
                     <option value="Bundling" ${it.AddOn_Snapshot === 'Bundling' ? 'selected' : ''}>Bundling</option>
                     <option value="Flash Sale" ${it.AddOn_Snapshot === 'Flash Sale' ? 'selected' : ''}>Flash Sale</option>
                   </select>
                 </div>
-                <div><label class="field-hint">Berat (gr)</label><input type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Berat_Snapshot) || 0}" ${isCatalogItem ? 'readonly title="Berat mengikuti katalog server"' : ''} /></div>
+                <div><label class="field-hint" for="ordLineBerat_${idx}">Berat (gr)</label><input id="ordLineBerat_${idx}" name="ordLineBerat_${idx}" type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;${isCatalogItem ? 'background:var(--surface-ivory);' : ''}" value="${Number(it.Berat_Snapshot) || 0}" ${isCatalogItem ? 'readonly title="Berat mengikuti katalog server"' : ''} /></div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px;">
                 <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" class="line-disc-chk" data-idx="${idx}" ${it.Fee_Diskon === 'Ya' ? 'checked' : ''} />
+                  <input type="checkbox" id="ordLineDisc_${idx}" name="ordLineDisc_${idx}" class="line-disc-chk" data-idx="${idx}" ${it.Fee_Diskon === 'Ya' ? 'checked' : ''} />
                   <span>Diskon / Manual Fee</span>
                 </label>
                 ${it.Fee_Diskon === 'Ya'
-                  ? `<input type="number" class="input line-fee-manual" data-idx="${idx}" style="width:120px;min-height:32px;" value="${Number(it.Fee_Final) || 0}" />`
+                  ? `<input type="number" id="ordLineFeeManual_${idx}" name="ordLineFeeManual_${idx}" aria-label="Fee manual baris ${idx + 1}" class="input line-fee-manual" data-idx="${idx}" style="width:120px;min-height:32px;" value="${Number(it.Fee_Final) || 0}" />`
                   : `<span class="text-sec">Fee Otomatis: <strong>${window.UI.rp(it.Fee_Hitung)}</strong></span>`}
                 <strong class="tabular">Subtotal: ${window.UI.rp(it.Subtotal)}</strong>
               </div>
@@ -2018,7 +2018,7 @@ window.AdminPages = (function () {
                     <button type="button" class="btn ${o.Status_Bayar === 'Lunas' ? 'btn-light' : 'btn-primary'} btn-xs btn-toggle-pay" data-id="${window.UI.esc(o.ID_Order)}">
                       ${o.Status_Bayar === 'Lunas' ? 'Ubah ke Belum' : 'Tandai Lunas'}
                     </button>
-                    <label class="btn btn-secondary btn-xs" style="cursor:pointer;">Bukti<input type="file" class="in-bukti" data-id="${window.UI.esc(o.ID_Order)}" accept="image/*" hidden /></label>
+                    <label class="btn btn-secondary btn-xs" style="cursor:pointer;">Bukti<input type="file" id="inBukti_${window.UI.esc(o.ID_Order)}" name="inBukti_${window.UI.esc(o.ID_Order)}" class="in-bukti" data-id="${window.UI.esc(o.ID_Order)}" accept="image/*" hidden /></label>
                   </td>
                 </tr>`;
               }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada data pembayaran.</td></tr>'}
@@ -2087,8 +2087,8 @@ window.AdminPages = (function () {
       </div>
       <div class="card">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          <select id="shMethodF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Metode: Semua</option><option value="COD">COD</option><option value="Ekspedisi">Ekspedisi</option></select>
-          <select id="shStatusF" class="select" style="width:auto;min-height:38px;"><option value="Semua">Status: Semua</option><option value="Belum dikirim">Belum dikirim</option><option value="Dikirim">Dikirim/Diserahkan</option><option value="Selesai">Selesai</option></select>
+          <select id="shMethodF" name="shMethodF" aria-label="Filter metode pengiriman" class="select" style="width:auto;min-height:38px;"><option value="Semua">Metode: Semua</option><option value="COD">COD</option><option value="Ekspedisi">Ekspedisi</option></select>
+          <select id="shStatusF" name="shStatusF" aria-label="Filter status pengiriman" class="select" style="width:auto;min-height:38px;"><option value="Semua">Status: Semua</option><option value="Belum dikirim">Belum dikirim</option><option value="Dikirim">Dikirim/Diserahkan</option><option value="Selesai">Selesai</option></select>
         </div>
         <div class="table-wrap" id="shipTableWrap"></div>
         <div id="shipPg"></div>
@@ -2129,18 +2129,18 @@ window.AdminPages = (function () {
           window.UI.openModal(
             `Pengiriman ${o.ID_Order}`,
             `<form id="shipModalForm" class="form-grid">
-              <div><label class="field-label">Metode Kirim</label>
-                <select name="Metode_Kirim" class="select"><option value="Ekspedisi" ${o.Metode_Kirim === 'Ekspedisi' ? 'selected' : ''}>Ekspedisi</option><option value="COD" ${o.Metode_Kirim === 'COD' ? 'selected' : ''}>COD</option></select>
+              <div><label class="field-label" for="shipModalMethod">Metode Kirim</label>
+                <select id="shipModalMethod" name="Metode_Kirim" class="select"><option value="Ekspedisi" ${o.Metode_Kirim === 'Ekspedisi' ? 'selected' : ''}>Ekspedisi</option><option value="COD" ${o.Metode_Kirim === 'COD' ? 'selected' : ''}>COD</option></select>
               </div>
-              <div><label class="field-label">Status Kirim</label>
-                <select name="Status_Kirim" class="select">
+              <div><label class="field-label" for="shipModalStatus">Status Kirim</label>
+                <select id="shipModalStatus" name="Status_Kirim" class="select">
                   <option value="Belum dikirim" ${o.Status_Kirim === 'Belum dikirim' ? 'selected' : ''}>Belum dikirim</option>
                   <option value="Dikirim" ${o.Status_Kirim === 'Dikirim' ? 'selected' : ''}>Dikirim/Diserahkan</option>
                   <option value="Selesai" ${o.Status_Kirim === 'Selesai' ? 'selected' : ''}>Selesai</option>
                 </select>
               </div>
-              <div><label class="field-label">Ekspedisi</label><input name="Ekspedisi" class="input" value="${window.UI.esc(o.Ekspedisi || '')}" /></div>
-              <div><label class="field-label">Nomor Resi</label><input name="No_Resi" class="input" value="${window.UI.esc(o.No_Resi || '')}" /></div>
+              <div><label class="field-label" for="shipModalExp">Ekspedisi</label><input id="shipModalExp" name="Ekspedisi" class="input" value="${window.UI.esc(o.Ekspedisi || '')}" /></div>
+              <div><label class="field-label" for="shipModalResi">Nomor Resi</label><input id="shipModalResi" name="No_Resi" class="input" value="${window.UI.esc(o.No_Resi || '')}" /></div>
             </form>`,
             `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button>
              <button type="button" class="btn btn-hero btn-sm" id="btnSaveShipModal">Simpan</button>`
@@ -2179,7 +2179,7 @@ window.AdminPages = (function () {
     main.innerHTML = `
       <div class="page-head">
         <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, atau unduh <strong>Gambar (PNG)</strong> lengkap dengan QR Code pembayaran.</p></div>
-        <select id="invOrderSelect" class="select" style="max-width:360px;">
+        <select id="invOrderSelect" name="invOrderSelect" aria-label="Pilih pesanan untuk nota" class="select" style="max-width:360px;">
           ${orders.map(o => `<option value="${window.UI.esc(o.ID_Order)}" ${o.ID_Order === selId ? 'selected' : ''}>${window.UI.esc(o.ID_Order)} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
         </select>
       </div>
@@ -2379,11 +2379,11 @@ window.AdminPages = (function () {
                 <thead><tr><th>Label</th><th>Min (Rp)</th><th>Max (0=&infin;)</th><th>Tipe</th><th>Nilai</th></tr></thead>
                 <tbody>
                   ${tiers.map(t => `<tr>
-                    <td><input class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Label" style="min-height:36px;" value="${window.UI.esc(t.Label)}" /></td>
-                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Min_Harga" style="min-height:36px;width:105px;" value="${Number(t.Min_Harga) || 0}" /></td>
-                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Max_Harga" style="min-height:36px;width:105px;" value="${Number(t.Max_Harga) || 0}" /></td>
-                    <td><select class="select fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Tipe_Fee" style="min-height:36px;width:105px;"><option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option><option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option></select></td>
-                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Nilai" style="min-height:36px;width:95px;" value="${Number(t.Nilai) || 0}" /></td>
+                    <td><input id="feeLabel_${window.UI.esc(t.ID_Rule)}" name="feeLabel_${window.UI.esc(t.ID_Rule)}" aria-label="Label aturan ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Label" style="min-height:36px;" value="${window.UI.esc(t.Label)}" /></td>
+                    <td><input type="number" id="feeMin_${window.UI.esc(t.ID_Rule)}" name="feeMin_${window.UI.esc(t.ID_Rule)}" aria-label="Harga minimal ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Min_Harga" style="min-height:36px;width:105px;" value="${Number(t.Min_Harga) || 0}" /></td>
+                    <td><input type="number" id="feeMax_${window.UI.esc(t.ID_Rule)}" name="feeMax_${window.UI.esc(t.ID_Rule)}" aria-label="Harga maksimal ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Max_Harga" style="min-height:36px;width:105px;" value="${Number(t.Max_Harga) || 0}" /></td>
+                    <td><select id="feeTipe_${window.UI.esc(t.ID_Rule)}" name="feeTipe_${window.UI.esc(t.ID_Rule)}" aria-label="Tipe fee ${window.UI.esc(t.ID_Rule)}" class="select fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Tipe_Fee" style="min-height:36px;width:105px;"><option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option><option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option></select></td>
+                    <td><input type="number" id="feeVal_${window.UI.esc(t.ID_Rule)}" name="feeVal_${window.UI.esc(t.ID_Rule)}" aria-label="Nilai fee ${window.UI.esc(t.ID_Rule)}" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Nilai" style="min-height:36px;width:95px;" value="${Number(t.Nilai) || 0}" /></td>
                   </tr>`).join('')}
                 </tbody>
               </table>
@@ -2397,9 +2397,9 @@ window.AdminPages = (function () {
                 <div class="card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                     <strong>${window.UI.esc(a.Label)}</strong>
-                    <label class="switch"><input type="checkbox" class="fee-chk" data-id="${window.UI.esc(a.ID_Rule)}" ${a.Aktif !== 'Tidak' ? 'checked' : ''} /><span class="slider"></span></label>
+                    <label class="switch"><input type="checkbox" id="feeChk_${window.UI.esc(a.ID_Rule)}" name="feeChk_${window.UI.esc(a.ID_Rule)}" aria-label="Aktifkan add-on ${window.UI.esc(a.Label)}" class="fee-chk" data-id="${window.UI.esc(a.ID_Rule)}" ${a.Aktif !== 'Tidak' ? 'checked' : ''} /><span class="slider"></span></label>
                   </div>
-                  <input type="number" class="input fee-inp" data-id="${window.UI.esc(a.ID_Rule)}" data-f="Nilai" style="min-height:36px;" value="${Number(a.Nilai) || 0}" />
+                  <input type="number" id="addonVal_${window.UI.esc(a.ID_Rule)}" name="addonVal_${window.UI.esc(a.ID_Rule)}" aria-label="Nilai add-on ${window.UI.esc(a.Label)}" class="input fee-inp" data-id="${window.UI.esc(a.ID_Rule)}" data-f="Nilai" style="min-height:36px;" value="${Number(a.Nilai) || 0}" />
                   <div class="field-hint">${window.UI.esc(a.Keterangan || '')}</div>
                 </div>
               `).join('')}
@@ -2411,10 +2411,10 @@ window.AdminPages = (function () {
           <h3 class="h-serif" style="font-size:19px;margin-bottom:6px;">Uji Kalkulator Fee</h3>
           <p class="field-hint" style="margin-bottom:14px;">Simulasikan harga barang dan add-on secara real-time.</p>
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <div><label class="field-label">Harga Barang (Rp)</label><input id="calcHarga" type="number" class="input" value="85000" /></div>
-            <div><label class="field-label">Berat Barang (gram)</label><input id="calcBerat" type="number" class="input" value="250" /></div>
-            <div><label class="field-label">Add-on</label>
-              <select id="calcAddon" class="select">
+            <div><label class="field-label" for="calcHarga">Harga Barang (Rp)</label><input id="calcHarga" name="calcHarga" type="number" class="input" value="85000" /></div>
+            <div><label class="field-label" for="calcBerat">Berat Barang (gram)</label><input id="calcBerat" name="calcBerat" type="number" class="input" value="250" /></div>
+            <div><label class="field-label" for="calcAddon">Add-on</label>
+              <select id="calcAddon" name="calcAddon" class="select">
                 <option value="">Tanpa Add-on</option>
                 <option value="Bundling" selected>Bundling / Big1</option>
                 <option value="Flash Sale">Flash Sale</option>
@@ -2497,11 +2497,11 @@ window.AdminPages = (function () {
 
       <div class="two-col-eq">
         <div class="card">
-          <label class="field-label">Klik chip untuk menyisipkan kode isian:</label>
+          <label class="field-label" for="tplTextarea">Klik chip untuk menyisipkan kode isian:</label>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
             ${vars.map(v => `<button type="button" class="chip-var" data-v="${v}">${v}</button>`).join('')}
           </div>
-          <textarea id="tplTextarea" class="textarea" style="min-height:320px;font-family:monospace;font-size:13px;">${window.UI.esc(st.Template_WA || window.Store.DEFAULT_TEMPLATE_WA)}</textarea>
+          <textarea id="tplTextarea" name="tplTextarea" class="textarea" style="min-height:320px;font-family:monospace;font-size:13px;">${window.UI.esc(st.Template_WA || window.Store.DEFAULT_TEMPLATE_WA)}</textarea>
         </div>
         <div class="card">
           <h3 class="h-serif" style="font-size:18px;margin-bottom:10px;">Pratinjau Langsung WhatsApp</h3>
@@ -2574,20 +2574,20 @@ window.AdminPages = (function () {
       body.innerHTML = `
         <div class="card">
           <form id="settingsProfilForm" class="form-grid">
-            <div><label class="field-label">Nama Toko / Brand</label><input name="Nama_Toko" class="input" value="${window.UI.esc(st.Nama_Toko)}" /></div>
-            <div><label class="field-label">Tagline</label><input name="Tagline" class="input" value="${window.UI.esc(st.Tagline)}" /></div>
-            <div><label class="field-label">Instagram</label><input name="Instagram" class="input" value="${window.UI.esc(st.Instagram)}" /></div>
-            <div><label class="field-label">WhatsApp Utama</label><input name="WhatsApp" class="input" value="${window.UI.esc(st.WhatsApp)}" /></div>
-            <div class="form-full"><label class="field-label">Alamat Hub Pengiriman</label><input name="Alamat" class="input" value="${window.UI.esc(st.Alamat)}" /></div>
+            <div><label class="field-label" for="setNamaToko">Nama Toko / Brand</label><input id="setNamaToko" name="Nama_Toko" class="input" value="${window.UI.esc(st.Nama_Toko)}" /></div>
+            <div><label class="field-label" for="setTagline">Tagline</label><input id="setTagline" name="Tagline" class="input" value="${window.UI.esc(st.Tagline)}" /></div>
+            <div><label class="field-label" for="setInstagram">Instagram</label><input id="setInstagram" name="Instagram" class="input" value="${window.UI.esc(st.Instagram)}" /></div>
+            <div><label class="field-label" for="setWhatsApp">WhatsApp Utama</label><input id="setWhatsApp" name="WhatsApp" class="input" value="${window.UI.esc(st.WhatsApp)}" /></div>
+            <div class="form-full"><label class="field-label" for="setAlamat">Alamat Hub Pengiriman</label><input id="setAlamat" name="Alamat" class="input" value="${window.UI.esc(st.Alamat)}" /></div>
 
             <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
-              <label class="field-label">Favicon &amp; Logo Website</label>
+              <label class="field-label" for="setFavUrl">Favicon &amp; Logo Website</label>
               <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
                 <img id="setFavPreview" class="qr-preview-inline" style="width:52px;height:52px;" src="${window.UI.esc(st.Favicon_URL || document.getElementById('appFavicon').href)}" alt="Favicon" />
                 <div style="flex:1;min-width:200px;">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input name="Favicon_URL" id="setFavUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.Favicon_URL || '')}" placeholder="Kosongkan untuk ikon jastip bawaan, atau unggah PNG/JPG..." />
-                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Logo<input type="file" id="setFavFile" accept="image/*" hidden /></label>
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Logo<input type="file" id="setFavFile" name="setFavFile" accept="image/*" hidden /></label>
                     <button type="button" class="btn btn-ghost btn-sm" id="btnResetFav">Default</button>
                   </div>
                   <div class="field-hint" id="setFavHint">Tampil sebagai Favicon tab browser dan logo mini di header katalog publik.</div>
@@ -2596,13 +2596,13 @@ window.AdminPages = (function () {
             </div>
 
             <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
-              <label class="field-label">Gambar QRIS Standar (Fallback Nota &amp; Invoice)</label>
+              <label class="field-label" for="setQrisUrl">Gambar QRIS Standar (Fallback Nota &amp; Invoice)</label>
               <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
                 <img id="setQrisPreview" class="qr-preview-inline ${st.QRIS_URL ? '' : 'hidden'}" src="${window.UI.esc(st.QRIS_URL || '')}" alt="QRIS Standar" />
                 <div style="flex:1;min-width:200px;">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input name="QRIS_URL" id="setQrisUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.QRIS_URL || '')}" placeholder="Tempel URL gambar QRIS atau unggah file..." />
-                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QRIS<input type="file" id="setQrisFile" accept="image/*" hidden /></label>
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QRIS<input type="file" id="setQrisFile" name="setQrisFile" accept="image/*" hidden /></label>
                     <button type="button" class="btn btn-ghost btn-sm" id="btnClearQris">Hapus</button>
                   </div>
                   <div class="field-hint" id="setQrisHint">Otomatis dilampirkan pada cetak Nota PDF &amp; PNG bila pesanan tidak memiliki QR Code khusus.</div>
@@ -2610,8 +2610,8 @@ window.AdminPages = (function () {
               </div>
             </div>
 
-            <div class="form-full"><label class="field-label">Info Rekening Bank / E-Wallet / QRIS</label><textarea name="Rekening_Info" class="textarea">${window.UI.esc(st.Rekening_Info)}</textarea></div>
-            <div class="form-full"><label class="field-label">Teks Penutup Nota</label><textarea name="Teks_Penutup" class="textarea">${window.UI.esc(st.Teks_Penutup)}</textarea></div>
+            <div class="form-full"><label class="field-label" for="setRekening">Info Rekening Bank / E-Wallet / QRIS</label><textarea id="setRekening" name="Rekening_Info" class="textarea">${window.UI.esc(st.Rekening_Info)}</textarea></div>
+            <div class="form-full"><label class="field-label" for="setPenutup">Teks Penutup Nota</label><textarea id="setPenutup" name="Teks_Penutup" class="textarea">${window.UI.esc(st.Teks_Penutup)}</textarea></div>
             <div class="form-full"><button type="submit" class="btn btn-hero">Simpan Pengaturan</button></div>
           </form>
         </div>
@@ -2702,8 +2702,8 @@ window.AdminPages = (function () {
             <div class="card">
               <h3 class="h-serif" style="font-size:18px;margin-bottom:12px;">Ganti Kata Sandi Sendiri</h3>
               <form id="changePassForm" style="display:flex;flex-direction:column;gap:12px;">
-                <div><label class="field-label">Kata Sandi Lama</label><input name="oldPassword" type="password" class="input" required /></div>
-                <div><label class="field-label">Kata Sandi Baru (min. 8 karakter)</label><input name="newPassword" type="password" class="input" required minlength="8" /></div>
+                <div><label class="field-label" for="chgOldPass">Kata Sandi Lama</label><input id="chgOldPass" name="oldPassword" type="password" autocomplete="current-password" class="input" required /></div>
+                <div><label class="field-label" for="chgNewPass">Kata Sandi Baru (min. 8 karakter)</label><input id="chgNewPass" name="newPassword" type="password" autocomplete="new-password" class="input" required minlength="8" /></div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="submit" class="btn btn-hero btn-sm">Perbarui Kata Sandi</button>
                   <button type="button" class="btn btn-light btn-sm" id="btnRevokeOtherSessions">Keluar Semua Perangkat</button>
@@ -2716,12 +2716,12 @@ window.AdminPages = (function () {
               <p class="field-hint" style="margin:0 0 12px;">Proteksi bawaan (Honeypot, Throttling &amp; Lockout) sudah aktif otomatis. Isi kunci Cloudflare Turnstile di bawah bila ingin verifikasi CAPTCHA tambahan (disimpan aman di Script Properties).</p>
               <form id="turnstileConfigForm" style="display:flex;flex-direction:column;gap:10px;">
                 <div>
-                  <label class="field-label">Turnstile Site Key (Publik)</label>
-                  <input name="TURNSTILE_SITE_KEY" class="input" style="min-height:38px;" value="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSiteKey) || '')}" placeholder="0x4AAAAAAA..." />
+                  <label class="field-label" for="setTurnstileSite">Turnstile Site Key (Publik)</label>
+                  <input id="setTurnstileSite" name="TURNSTILE_SITE_KEY" class="input" style="min-height:38px;" value="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSiteKey) || '')}" placeholder="0x4AAAAAAA..." />
                 </div>
                 <div>
-                  <label class="field-label">Turnstile Secret Key (Rahasia Server)</label>
-                  <input name="TURNSTILE_SECRET_KEY" type="password" autocomplete="off" class="input" style="min-height:38px;" placeholder="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSecretSet) ? ('Tersimpan: ' + window.appState.securityConfig.turnstileSecretMasked + ' (kosongkan jika tidak diubah)') : 'Belum diisi — isi Secret Key dari Cloudflare')}" />
+                  <label class="field-label" for="setTurnstileSecret">Turnstile Secret Key (Rahasia Server)</label>
+                  <input id="setTurnstileSecret" name="TURNSTILE_SECRET_KEY" type="password" autocomplete="off" class="input" style="min-height:38px;" placeholder="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSecretSet) ? ('Tersimpan: ' + window.appState.securityConfig.turnstileSecretMasked + ' (kosongkan jika tidak diubah)') : 'Belum diisi — isi Secret Key dari Cloudflare')}" />
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="submit" class="btn btn-primary btn-sm">Simpan Kunci Turnstile</button>
@@ -2739,9 +2739,9 @@ window.AdminPages = (function () {
       document.getElementById('btnAddAdmin').onclick = () => {
         window.UI.openModal('Tambah Admin Baru', `
           <form id="newAdminForm" style="display:flex;flex-direction:column;gap:12px;">
-            <div><label class="field-label">Nama</label><input name="Nama" class="input" required /></div>
-            <div><label class="field-label">Email</label><input name="Email" type="email" class="input" required /></div>
-            <div><label class="field-label">Kata Sandi Awal</label><input name="NewPassword" type="password" class="input" required minlength="8" /></div>
+            <div><label class="field-label" for="newAdmNama">Nama</label><input id="newAdmNama" name="Nama" class="input" required /></div>
+            <div><label class="field-label" for="newAdmEmail">Email</label><input id="newAdmEmail" name="Email" type="email" autocomplete="email" class="input" required /></div>
+            <div><label class="field-label" for="newAdmPass">Kata Sandi Awal</label><input id="newAdmPass" name="NewPassword" type="password" autocomplete="new-password" class="input" required minlength="8" /></div>
           </form>
         `, `<button type="button" class="btn btn-ghost btn-sm" data-close-modal="1">Batal</button><button type="button" class="btn btn-hero btn-sm" id="btnSaveNewAdm">Simpan</button>`);
         document.getElementById('btnSaveNewAdm').onclick = async () => {
@@ -2827,14 +2827,14 @@ window.AdminPages = (function () {
           <h3 class="h-serif" style="font-size:19px;margin-bottom:6px;">Migrasi / Sinkronisasi Database (Sheets &rarr; Sheets)</h3>
           <p class="field-hint" style="margin-bottom:14px;">Spreadsheet sumber <strong>hanya dibaca</strong> (tidak disentuh). Aman diulang (idempoten) dan mendukung delta sync.</p>
           <div class="form-grid">
-            <div class="form-full"><label class="field-label">URL atau ID Google Spreadsheet Lama</label><input id="migSource" class="input" placeholder="https://docs.google.com/spreadsheets/d/xxxx/edit atau ID saja" /></div>
+            <div class="form-full"><label class="field-label" for="migSource">URL atau ID Google Spreadsheet Lama</label><input id="migSource" name="migSource" class="input" placeholder="https://docs.google.com/spreadsheets/d/xxxx/edit atau ID saja" /></div>
             <div class="form-full">
-              <label class="field-label">Pilih Sheet yang Akan Diimpor:</label>
+              <div class="field-label">Pilih Sheet yang Akan Diimpor:</div>
               <div style="display:flex;flex-wrap:wrap;gap:12px;">
-                ${sheets.map(s => `<label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" class="mig-sheet" value="${s}" checked /> ${s}</label>`).join('')}
+                ${sheets.map(s => `<label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="migSheet_${s}" name="migSheet_${s}" class="mig-sheet" value="${s}" checked /> ${s}</label>`).join('')}
               </div>
             </div>
-            <div class="form-full"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="migOverwrite" /> <span>Timpa data yang sudah ada di app baru (default OFF)</span></label></div>
+            <div class="form-full"><label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="migOverwrite" name="migOverwrite" /> <span>Timpa data yang sudah ada di app baru (default OFF)</span></label></div>
           </div>
           <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnMigDryRun">Pindai (Dry-Run)</button>

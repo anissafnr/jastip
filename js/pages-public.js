@@ -48,17 +48,17 @@ window.PublicPages = (function () {
 
       <section class="filter-bar" aria-label="Pencarian dan Filter Katalog">
         <div class="search-wrap">
-          <input id="pubSearchInput" class="input" type="search" placeholder="Cari nama barang, brand, kode..." value="${window.UI.esc(pubFilter.q)}" aria-label="Cari barang" />
+          <input id="pubSearchInput" name="pubSearchInput" class="input" type="search" placeholder="Cari nama barang, brand, kode..." value="${window.UI.esc(pubFilter.q)}" aria-label="Cari barang" />
         </div>
-        <select id="pubCatSelect" class="select" aria-label="Filter Kategori">
+        <select id="pubCatSelect" name="pubCatSelect" class="select" aria-label="Filter Kategori">
           ${categories.map(c => `<option value="${window.UI.esc(c)}" ${pubFilter.kategori === c ? 'selected' : ''}>Kategori: ${window.UI.esc(c)}</option>`).join('')}
         </select>
-        <select id="pubStatusSelect" class="select" aria-label="Filter Status">
+        <select id="pubStatusSelect" name="pubStatusSelect" class="select" aria-label="Filter Status">
           <option value="Semua" ${pubFilter.status === 'Semua' ? 'selected' : ''}>Status: Semua</option>
           <option value="Available" ${pubFilter.status === 'Available' ? 'selected' : ''}>Available</option>
           <option value="Tidak Available" ${pubFilter.status === 'Tidak Available' ? 'selected' : ''}>Tidak Available</option>
         </select>
-        <select id="pubSortSelect" class="select" aria-label="Urutkan">
+        <select id="pubSortSelect" name="pubSortSelect" class="select" aria-label="Urutkan">
           <option value="default" ${pubFilter.sort === 'default' ? 'selected' : ''}>Urutkan: Terbaru</option>
           <option value="low" ${pubFilter.sort === 'low' ? 'selected' : ''}>Harga Terendah</option>
           <option value="high" ${pubFilter.sort === 'high' ? 'selected' : ''}>Harga Tertinggi</option>
@@ -377,11 +377,11 @@ window.PublicPages = (function () {
           </div>
           <div>
             <label class="field-label" for="loginEmail">Email Admin</label>
-            <input id="loginEmail" class="input" type="email" required autocomplete="username" placeholder="anissa@jastip.id" value="${window.API.isDemoMode() ? 'anissa@jastip.id' : ''}" />
+            <input id="loginEmail" name="email" class="input" type="email" required autocomplete="username" placeholder="anissa@jastip.id" value="${window.API.isDemoMode() ? 'anissa@jastip.id' : ''}" />
           </div>
           <div>
             <label class="field-label" for="loginPass">Kata Sandi</label>
-            <input id="loginPass" class="input" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" value="${window.API.isDemoMode() ? 'Admin123!' : ''}" />
+            <input id="loginPass" name="password" class="input" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" value="${window.API.isDemoMode() ? 'Admin123!' : ''}" />
           </div>
           <div id="turnstileMount" class="hidden" style="display:flex;justify-content:center;margin:4px 0;"></div>
           <button type="submit" id="btnLoginSubmit" class="btn btn-hero" style="width:100%;margin-top:6px;">Masuk ke Dashboard &rarr;</button>

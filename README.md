@@ -1,4 +1,4 @@
-# Jastip by @anissafnr — Frontend v7.0 (Security Patch Complete: Critical + High + Medium)
+# Jastip by @anissafnr — Frontend v7.2 (Security Patch Complete: Critical + High + Medium)
 
 ## Pembaruan Keamanan v7.0 (Pasang Bersama `Kode-v7.js`)
 1. **F-06 (Formula Injection):** Ekspor `.xlsx` (`UI.sanitizeSheetRow`) dan penulisan ke Google Sheets (`safeSheetValue_`) otomatis menetralkan awalan formula (`=`, `+`, `-`, `@`).
@@ -18,3 +18,7 @@ curl -sL https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js 
 Lalu ubah 3 tag `<script defer src="...">` di `index.html` menjadi `./js/vendor/...` dan hapus `https://cdn.jsdelivr.net https://cdn.sheetjs.com` dari directive `script-src` di `<meta http-equiv="Content-Security-Policy">`.
 
 > **Penting saat redeploy:** Jangan timpa `js/config.js` Anda (atau isi kembali `GAS_URL` sebelum `git push`).
+
+## Pembaruan v7.2 (Console DevTools Clean — 0 Errors, 0 Warnings, 0 Improvements)
+- Seluruh elemen `<input>`, `<select>`, dan `<textarea>` di halaman publik maupun seluruh halaman Admin dilengkapi atribut `id` & `name` unik.
+- Seluruh elemen `<label>` ditautkan penuh via `for="..."` atau *wrapping*, dan judul grup non-input diubah ke `<div class="field-label">`.
