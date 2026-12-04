@@ -4,7 +4,7 @@
 // Pastikan Anda mengisi GAS_URL dengan URL /exec hasil Deploy Web App Anda!
 window.APP_CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbx67P6608G_ngBu48nGEztekCu4ZqhA1r5DY5-NmteEJtp5p4woIkLBK3r30JlQkikB/exec',
-  APP_VERSION: '7.0.0',
+  APP_VERSION: '7.1.0',
   IDLE_TIMEOUT_MS: 30 * 60 * 1000, // Auto-logout otomatis setelah 30 menit idle (F-04)
   CACHE_KEYS: {
     PUBLIC: 'jastip_pub_cache_v6',       // localStorage (HANYA data katalog publik, tanpa PII)
