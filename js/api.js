@@ -1,18 +1,34 @@
 // ============================================================================
-// API CLIENT (PURE FETCH — CORS-SAFE text/plain + IMAGE COMPRESSION + QR DATA URI)
+// API CLIENT (PURE FETCH — CORS-SAFE text/plain + SESSIONSTORAGE TOKEN F-04)
 // ============================================================================
 window.API = (function () {
   const imageDataUriCache = {};
+  const LEGACY_TOKEN_KEYS = ['jastip_adm_token_v1', 'jastip_admin_token'];
 
   function isDemoMode() {
     const url = (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) || '';
     return !url || url.indexOf('PASTE_URL') > -1 || url.indexOf('http') !== 0;
   }
 
-  function getToken() { return localStorage.getItem(window.APP_CONFIG.CACHE_KEYS.TOKEN) || ''; }
+  function purgeLegacyTokens() {
+    try {
+      LEGACY_TOKEN_KEYS.forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.TOKEN);
+    } catch (e) {}
+  }
+
+  function getToken() {
+    purgeLegacyTokens();
+    try { return sessionStorage.getItem(window.APP_CONFIG.CACHE_KEYS.TOKEN) || ''; }
+    catch { return ''; }
+  }
+
   function setToken(t) {
-    if (t) localStorage.setItem(window.APP_CONFIG.CACHE_KEYS.TOKEN, t);
-    else localStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.TOKEN);
+    purgeLegacyTokens();
+    try {
+      if (t) sessionStorage.setItem(window.APP_CONFIG.CACHE_KEYS.TOKEN, t);
+      else sessionStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.TOKEN);
+    } catch (e) {}
   }
 
   async function get(action) {
@@ -33,6 +49,9 @@ window.API = (function () {
     const json = await res.json();
     if (json.unauthorized) {
       setToken('');
+      if (window.Store && window.Store.clearAdminSensitiveState) {
+        window.Store.clearAdminSensitiveState();
+      }
       window.location.hash = '#login';
       throw new Error(json.message || 'Sesi berakhir. Silakan login kembali.');
     }
@@ -80,5 +99,6 @@ window.API = (function () {
     });
   }
 
+  purgeLegacyTokens();
   return { isDemoMode, getToken, setToken, get, post, compressImage, resolveSafeDataUri };
 })();

@@ -66,7 +66,7 @@ window.App = (function () {
     const sel = document.getElementById('globalEventSelect');
     if (!sel) return;
     sel.innerHTML = window.UI.sortDesc(window.appState.events).map(e =>
-      `<option value="${e.ID_Event}" ${window.appState.selectedEventId === e.ID_Event ? 'selected' : ''}>${e.Status === 'Aktif' ? '● ' : ''}${window.UI.esc(e.Nama_Event)}</option>`
+      `<option value="${window.UI.esc(e.ID_Event)}" ${window.appState.selectedEventId === e.ID_Event ? 'selected' : ''}>${e.Status === 'Aktif' ? '● ' : ''}${window.UI.esc(e.Nama_Event)}</option>`
     ).join('');
   }
 
@@ -167,13 +167,32 @@ window.App = (function () {
       catch (err) { window.UI.toast(err.message, 'err'); }
     };
 
-    document.getElementById('btnAdminLogout').onclick = async () => {
+    async function performLogout(reasonMsg) {
       const tok = window.API.getToken();
+      if (tok && !window.API.isDemoMode()) {
+        // Kirim revokasi token ke server SEBELUM menghapus token dari sessionStorage
+        window.API.post('logout', {}).catch(() => {});
+      }
       window.API.setToken('');
-      if (tok && !window.API.isDemoMode()) window.API.post('logout', {}).catch(() => {});
-      window.UI.toast('Berhasil keluar dari Portal Admin');
-      window.location.hash = '#katalog';
-    };
+      window.Store.clearAdminSensitiveState();
+      window.UI.toast(reasonMsg || 'Berhasil keluar dari Portal Admin', reasonMsg ? 'warn' : 'ok');
+      window.location.hash = reasonMsg ? '#login' : '#katalog';
+    }
+
+    document.getElementById('btnAdminLogout').onclick = () => performLogout('');
+
+    // Idle Timeout 30 Menit pada Portal Admin (F-04)
+    let lastActivityAt = Date.now();
+    const markActive = () => { lastActivityAt = Date.now(); };
+    ['click', 'keydown', 'touchstart', 'scroll'].forEach(evName => {
+      window.addEventListener(evName, markActive, { passive: true });
+    });
+    setInterval(() => {
+      const limit = (window.APP_CONFIG && window.APP_CONFIG.IDLE_TIMEOUT_MS) || (30 * 60 * 1000);
+      if (window.API.getToken() && !window.API.isDemoMode() && (Date.now() - lastActivityAt > limit)) {
+        performLogout('Sesi berakhir otomatis karena tidak ada aktivitas selama 30 menit.');
+      }
+    }, 30000);
 
     if (!window.API.isDemoMode()) {
       try {

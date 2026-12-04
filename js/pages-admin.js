@@ -449,15 +449,23 @@ window.AdminPages = (function () {
        </button>`
     );
 
-    document.getElementById('btnConfirmCascadeDelEv').onclick = () => {
+    document.getElementById('btnConfirmCascadeDelEv').onclick = async () => {
       const id = ev.ID_Event;
+      // Simpan snapshot untuk Rollback otomatis jika server gagal/menolak (F-05)
+      const snapshot = window.UI.clone({
+        events: window.appState.events,
+        items: window.appState.items,
+        orders: window.appState.orders,
+        orderItems: window.appState.orderItems,
+        selectedEventId: window.appState.selectedEventId
+      });
+
       // 1. Optimistic Cascade Delete di appState (0ms!)
       window.appState.events = window.appState.events.filter(e => e.ID_Event !== id);
       window.appState.items = window.appState.items.filter(i => i.ID_Event !== id);
       window.appState.orders = window.appState.orders.filter(o => o.ID_Event !== id);
       window.appState.orderItems = window.appState.orderItems.filter(oi => !relOrderIdSet.has(oi.ID_Order));
 
-      // Jika event yang dihapus sedang terpilih di topbar, pindah ke event aktif/terbaru berikutnya
       if (window.appState.selectedEventId === id) {
         const nextAct = window.appState.events.find(e => e.Status === 'Aktif') || window.appState.events[0];
         window.appState.selectedEventId = nextAct ? nextAct.ID_Event : '';
@@ -467,15 +475,21 @@ window.AdminPages = (function () {
       window.UI.closeModal();
       window.App.syncTopEventDropdown();
       renderEvents();
-      window.UI.toast(hasRelations
-        ? `Event & ${relItems.length} barang, ${relOrders.length} pesanan dihapus`
-        : 'Event berhasil dihapus'
-      );
 
-      // 2. Sinkronisasi Cascade Delete ke Backend GAS
-      window.API.post('deleteEvent', { ID_Event: id, cascade: true }).catch(err => {
-        window.UI.toast('Gagal sync hapus di server: ' + err.message, 'err');
-      });
+      // 2. Sinkronisasi Cascade Delete ke Backend GAS + Rollback otomatis bila gagal
+      try {
+        await window.API.post('deleteEvent', { ID_Event: id, cascade: true });
+        window.UI.toast(hasRelations
+          ? `Event & ${relItems.length} barang, ${relOrders.length} pesanan berhasil dihapus`
+          : 'Event berhasil dihapus'
+        );
+      } catch (err) {
+        Object.assign(window.appState, snapshot);
+        window.Store.persistLocal();
+        window.App.syncTopEventDropdown();
+        renderEvents();
+        window.UI.toast('Penghapusan dibatalkan (gagal sinkronisasi server): ' + err.message, 'err');
+      }
     };
   }
 
@@ -496,8 +510,8 @@ window.AdminPages = (function () {
             <option value="Selesai" ${d.Status === 'Selesai' ? 'selected' : ''}>Selesai / Arsip</option>
           </select>
         </div>
-        <div><label class="field-label">Target Omzet (Rp)</label><input name="Target_Omzet" type="number" class="input" value="${d.Target_Omzet || 0}" /></div>
-        <div><label class="field-label">Kuota Bagasi (kg)</label><input name="Kuota_Bagasi" type="number" class="input" value="${d.Kuota_Bagasi || 50}" /></div>
+        <div><label class="field-label">Target Omzet (Rp)</label><input name="Target_Omzet" type="number" class="input" value="${Number(d.Target_Omzet) || 0}" /></div>
+        <div><label class="field-label">Kuota Bagasi (kg)</label><input name="Kuota_Bagasi" type="number" class="input" value="${Number(d.Kuota_Bagasi) || 50}" /></div>
       </form>`,
       `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button>
        <button type="button" class="btn btn-hero btn-sm" id="btnSaveEvent">Simpan Event</button>`
@@ -511,6 +525,7 @@ window.AdminPages = (function () {
         Created_At: d.Created_At || new Date().toISOString()
       });
 
+      const snapEvents = window.UI.clone(window.appState.events);
       if (payload.Status === 'Aktif') window.appState.events.forEach(x => { if (x.ID_Event !== payload.ID_Event && x.Status === 'Aktif') x.Status = 'Selesai'; });
       const idx = window.appState.events.findIndex(x => x.ID_Event === payload.ID_Event);
       if (idx >= 0) window.appState.events[idx] = payload;
@@ -521,7 +536,13 @@ window.AdminPages = (function () {
       pgState.events = 1;
       renderEvents();
       window.UI.toast('Event disimpan');
-      window.API.post('saveEvent', payload).catch(err => window.UI.toast('Gagal sync server: ' + err.message, 'err'));
+      window.API.post('saveEvent', payload).catch(err => {
+        window.appState.events = snapEvents;
+        window.Store.persistLocal();
+        window.App.syncTopEventDropdown();
+        renderEvents();
+        window.UI.toast('Perubahan event dibatalkan (gagal sync server): ' + err.message, 'err');
+      });
     };
   }
 
@@ -596,7 +617,7 @@ window.AdminPages = (function () {
             ${paged.items.length ? paged.items.map(i => {
               const fee = window.Store.computeUnitFee(i.Harga_Satuan, i.Berat_gram, i.Tipe_AddOn);
               return `<tr>
-                <td><input type="checkbox" class="chk-item" data-id="${i.ID_Item}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
+                <td><input type="checkbox" class="chk-item" data-id="${window.UI.esc(i.ID_Item)}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
                 <td class="col-prod">
                   <div style="display:flex;align-items:center;gap:10px;">
                     ${i.URL_Gambar ? `<img src="${window.UI.esc(i.URL_Gambar)}" class="thumb-sm" alt="" />` : `<div class="thumb-sm" style="display:grid;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`}
@@ -609,10 +630,10 @@ window.AdminPages = (function () {
                 <td class="col-cat"><span class="badge badge-act cat-badge-wrap">${window.UI.esc(i.Kategori || 'Umum')}</span></td>
                 <td class="tabular col-price"><strong>${window.UI.rp(i.Harga_Satuan)}</strong></td>
                 <td class="tabular col-fee" style="color:var(--primary);">+${window.UI.rp(fee.totalUnitFee)}</td>
-                <td class="col-weight">${i.Berat_gram || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
+                <td class="col-weight">${Number(i.Berat_gram) || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
                 <td class="col-avail">
                   <label class="switch" aria-label="Toggle ketersediaan ${window.UI.esc(i.Nama)}">
-                    <input type="checkbox" class="toggle-avail" data-id="${i.ID_Item}" ${i.Status === 'Available' ? 'checked' : ''} />
+                    <input type="checkbox" class="toggle-avail" data-id="${window.UI.esc(i.ID_Item)}" ${i.Status === 'Available' ? 'checked' : ''} />
                     <span class="slider"></span>
                   </label>
                 </td>
@@ -636,7 +657,8 @@ window.AdminPages = (function () {
           window.UI.toast(`${item.Kode} → ${item.Status}`);
           window.API.post('updateItemsStatusBatch', { ids: [item.ID_Item], Status: item.Status }).catch(err => {
             item.Status = prev; sw.checked = prev === 'Available';
-            window.UI.toast('Gagal update server: ' + err.message, 'err');
+            window.Store.persistLocal();
+            window.UI.toast('Status dikembalikan (gagal sync server): ' + err.message, 'err');
           });
         };
       });
@@ -686,23 +708,35 @@ window.AdminPages = (function () {
     document.getElementById('btnBulkOff').onclick = () => batchUpdateItems('Tidak Available');
     document.getElementById('btnBulkDel').onclick = async () => {
       if (!confirm(`Hapus ${selectedItemIds.size} barang terpilih?`)) return;
+      const snapItems = window.UI.clone(window.appState.items);
       const ids = [...selectedItemIds];
       window.appState.items = window.appState.items.filter(i => !selectedItemIds.has(i.ID_Item));
       selectedItemIds.clear();
       window.Store.persistLocal();
       renderCatalogAdmin();
       window.UI.toast(`${ids.length} barang dihapus`);
-      window.API.post('deleteItemsBatch', { ids }).catch(err => window.UI.toast(err.message, 'err'));
+      window.API.post('deleteItemsBatch', { ids }).catch(err => {
+        window.appState.items = snapItems;
+        window.Store.persistLocal();
+        renderCatalogAdmin();
+        window.UI.toast('Hapus massal dibatalkan (gagal sync server): ' + err.message, 'err');
+      });
     };
 
     function batchUpdateItems(status) {
+      const snapItems = window.UI.clone(window.appState.items);
       const ids = [...selectedItemIds];
       window.appState.items.forEach(i => { if (selectedItemIds.has(i.ID_Item)) i.Status = status; });
       selectedItemIds.clear();
       window.Store.persistLocal();
       renderCatalogAdmin();
       window.UI.toast(`${ids.length} barang diubah ke ${status}`);
-      window.API.post('updateItemsStatusBatch', { ids, Status: status }).catch(err => window.UI.toast(err.message, 'err'));
+      window.API.post('updateItemsStatusBatch', { ids, Status: status }).catch(err => {
+        window.appState.items = snapItems;
+        window.Store.persistLocal();
+        renderCatalogAdmin();
+        window.UI.toast('Update status dibatalkan (gagal sync server): ' + err.message, 'err');
+      });
     }
   }
 
@@ -777,7 +811,7 @@ window.AdminPages = (function () {
               <div class="form-full">
                 <label class="field-label" for="ifEvent">Event / Trip Terkait *</label>
                 <select id="ifEvent" class="select">
-                  ${window.UI.sortDesc(window.appState.events).map(e => `<option value="${e.ID_Event}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)} (${window.UI.esc(e.Status)})</option>`).join('')}
+                  ${window.UI.sortDesc(window.appState.events).map(e => `<option value="${window.UI.esc(e.ID_Event)}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)} (${window.UI.esc(e.Status)})</option>`).join('')}
                 </select>
               </div>
               <div class="form-full">
@@ -862,7 +896,7 @@ window.AdminPages = (function () {
             <div class="form-grid">
               <div>
                 <label class="field-label" for="ifHarga">Harga Barang / Promo Venue (IDR) *</label>
-                <input id="ifHarga" type="number" min="0" class="input" value="${draft.Harga_Satuan}" />
+                <input id="ifHarga" type="number" min="0" class="input" value="${Number(draft.Harga_Satuan) || 0}" />
                 <div class="field-hint">Harga asli barang di booth (belum termasuk fee jastip).</div>
               </div>
               <div class="card-ivory" style="padding:12px 14px;border-radius:14px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;">
@@ -899,7 +933,7 @@ window.AdminPages = (function () {
             <div class="form-grid">
               <div>
                 <label class="field-label" for="ifBerat">Estimasi Berat Barang (Gram)</label>
-                <input id="ifBerat" type="number" min="0" class="input" value="${draft.Berat_gram}" />
+                <input id="ifBerat" type="number" min="0" class="input" value="${Number(draft.Berat_gram) || 0}" />
                 <div class="field-hint">Berat &gt;400gr otomatis menambah add-on berat (+${window.UI.rp(weightRule.Nilai)}).</div>
               </div>
               <div>
@@ -1187,17 +1221,22 @@ window.AdminPages = (function () {
         Created_At: draft.Created_At || new Date().toISOString()
       });
 
-      // Optimistic local state update
+      const snapItems = window.UI.clone(window.appState.items);
       const idx = window.appState.items.findIndex(x => x.ID_Item === payload.ID_Item);
       if (idx >= 0) window.appState.items[idx] = payload;
       else window.appState.items.unshift(payload);
       window.Store.persistLocal();
-      lastTempUploadedUrl = ''; // now owned by saved record
+      lastTempUploadedUrl = '';
       pgState.catalog = 1;
       window.UI.toast(forceStatus === 'Tidak Available' ? 'Disimpan sebagai draf' : 'Produk dipublikasikan ke katalog');
       window.location.hash = '#katalog-admin';
 
-      window.API.post('saveItem', payload).catch(err => window.UI.toast('Gagal sync server: ' + err.message, 'err'));
+      window.API.post('saveItem', payload).catch(err => {
+        window.appState.items = snapItems;
+        window.Store.persistLocal();
+        if (window.location.hash.startsWith('#katalog-admin')) renderCatalogAdmin();
+        window.UI.toast('Simpan barang dibatalkan (gagal sync server): ' + err.message, 'err');
+      });
     }
 
     document.getElementById('btnSaveItemDraft').onclick = () => submitItemForm('Tidak Available');
@@ -1382,7 +1421,7 @@ window.AdminPages = (function () {
               <td><a href="${window.UI.waLink(m.No_WhatsApp, 'Hai sis ' + m.Nama + ' 💗')}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;">${window.UI.esc(m.No_WhatsApp || '-')}</a></td>
               <td style="max-width:260px;">${window.UI.esc(m.Alamat || '-')}</td>
               <td>${window.UI.statusBadge(m.Status_Aktif || 'Aktif')}</td>
-              <td><button type="button" class="btn btn-light btn-xs btn-edit-mbr" data-id="${m.ID_Member}">Ubah</button></td>
+              <td><button type="button" class="btn btn-light btn-xs btn-edit-mbr" data-id="${window.UI.esc(m.ID_Member)}">Ubah</button></td>
             </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada member sesuai pencarian.</td></tr>'}
           </tbody>
         </table>
@@ -1425,6 +1464,7 @@ window.AdminPages = (function () {
         ID_Member: d.ID_Member || ('MBR-' + Date.now().toString().slice(-5)),
         Created_At: d.Created_At || new Date().toISOString()
       });
+      const snapMembers = window.UI.clone(window.appState.members);
       const idx = window.appState.members.findIndex(x => x.ID_Member === payload.ID_Member);
       if (idx >= 0) window.appState.members[idx] = payload;
       else window.appState.members.unshift(payload);
@@ -1432,7 +1472,12 @@ window.AdminPages = (function () {
       window.UI.closeModal();
       window.UI.toast('Member disimpan');
       if (onSaved) onSaved(payload);
-      window.API.post('saveMember', payload).catch(err => window.UI.toast(err.message, 'err'));
+      window.API.post('saveMember', payload).catch(err => {
+        window.appState.members = snapMembers;
+        window.Store.persistLocal();
+        if (window.location.hash.startsWith('#members')) renderMembers();
+        window.UI.toast('Simpan member dibatalkan (gagal sync server): ' + err.message, 'err');
+      });
     };
   }
 
@@ -1492,7 +1537,7 @@ window.AdminPages = (function () {
                 <td style="white-space:nowrap;">
                   <a href="#order-form?id=${encodeURIComponent(o.ID_Order)}" class="btn btn-light btn-xs">Edit</a>
                   <a href="#invoices?id=${encodeURIComponent(o.ID_Order)}" class="btn btn-secondary btn-xs">Nota</a>
-                  <button type="button" class="btn btn-danger btn-xs btn-del-ord" data-id="${o.ID_Order}">Hapus</button>
+                  <button type="button" class="btn btn-danger btn-xs btn-del-ord" data-id="${window.UI.esc(o.ID_Order)}">Hapus</button>
                 </td>
               </tr>`;
             }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada pesanan.</td></tr>'}
@@ -1506,12 +1551,20 @@ window.AdminPages = (function () {
       document.querySelectorAll('.btn-del-ord').forEach(b => {
         b.onclick = () => {
           if (!confirm(`Hapus pesanan ${b.dataset.id}?`)) return;
+          const snapOrders = window.UI.clone(window.appState.orders);
+          const snapOrderItems = window.UI.clone(window.appState.orderItems);
           window.appState.orders = window.appState.orders.filter(x => x.ID_Order !== b.dataset.id);
           window.appState.orderItems = window.appState.orderItems.filter(x => x.ID_Order !== b.dataset.id);
           window.Store.persistLocal();
           renderOrders();
           window.UI.toast('Pesanan dihapus');
-          window.API.post('deleteOrder', { ID_Order: b.dataset.id }).catch(err => window.UI.toast(err.message, 'err'));
+          window.API.post('deleteOrder', { ID_Order: b.dataset.id }).catch(err => {
+            window.appState.orders = snapOrders;
+            window.appState.orderItems = snapOrderItems;
+            window.Store.persistLocal();
+            renderOrders();
+            window.UI.toast('Hapus pesanan dibatalkan (gagal sync server): ' + err.message, 'err');
+          });
         };
       });
     }
@@ -1543,7 +1596,7 @@ window.AdminPages = (function () {
     main.innerHTML = `
       <div class="page-head">
         <div>
-          <h1 class="h-serif">${existing ? 'Edit Pesanan ' + existing.ID_Order : 'Input Pesanan Baru'}</h1>
+          <h1 class="h-serif">${existing ? 'Edit Pesanan ' + window.UI.esc(existing.ID_Order) : 'Input Pesanan Baru'}</h1>
           <p>Fee jastip otomatis dihitung per item &times; qty. Anda juga dapat melampirkan QR Code pembayaran khusus untuk pesanan ini.</p>
         </div>
         <a href="#orders" class="btn btn-light btn-sm">&larr; Kembali ke Daftar</a>
@@ -1559,7 +1612,7 @@ window.AdminPages = (function () {
                   <label class="field-label" for="ofEvent">Event / Trip</label>
                 </div>
                 <select id="ofEvent" class="select">
-                  ${window.appState.events.map(e => `<option value="${e.ID_Event}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)}</option>`).join('')}
+                  ${window.appState.events.map(e => `<option value="${window.UI.esc(e.ID_Event)}" ${draft.ID_Event === e.ID_Event ? 'selected' : ''}>${window.UI.esc(e.Nama_Event)}</option>`).join('')}
                 </select>
               </div>
               <div>
@@ -1568,7 +1621,7 @@ window.AdminPages = (function () {
                   <button type="button" class="btn-inline-link" id="btnQuickNewMbr">+ Member Baru</button>
                 </div>
                 <select id="ofMember" class="select">
-                  ${window.UI.sortDesc(window.appState.members).map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
+                  ${window.UI.sortDesc(window.appState.members).map(m => `<option value="${window.UI.esc(m.ID_Member)}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)} (${window.UI.esc(m.Instagram || m.No_WhatsApp)})</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -1794,8 +1847,8 @@ window.AdminPages = (function () {
                 <button type="button" class="btn btn-danger btn-xs line-del" data-idx="${idx}">Hapus</button>
               </div>
               <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
-                <div><label class="field-hint">Harga Satuan</label><input type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;" value="${it.Harga_Satuan}" /></div>
-                <div><label class="field-hint">Qty</label><input type="number" min="1" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${it.Qty}" /></div>
+                <div><label class="field-hint">Harga Satuan</label><input type="number" class="input line-price" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Harga_Satuan) || 0}" /></div>
+                <div><label class="field-hint">Qty</label><input type="number" min="1" class="input line-qty" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Qty) || 1}" /></div>
                 <div><label class="field-hint">Add-on</label>
                   <select class="select line-addon" data-idx="${idx}" style="min-height:36px;">
                     <option value="" ${!it.AddOn_Snapshot ? 'selected' : ''}>Standar</option>
@@ -1803,7 +1856,7 @@ window.AdminPages = (function () {
                     <option value="Flash Sale" ${it.AddOn_Snapshot === 'Flash Sale' ? 'selected' : ''}>Flash Sale</option>
                   </select>
                 </div>
-                <div><label class="field-hint">Berat (gr)</label><input type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;" value="${it.Berat_Snapshot || 0}" /></div>
+                <div><label class="field-hint">Berat (gr)</label><input type="number" class="input line-berat" data-idx="${idx}" style="min-height:36px;" value="${Number(it.Berat_Snapshot) || 0}" /></div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:13px;">
                 <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
@@ -1811,7 +1864,7 @@ window.AdminPages = (function () {
                   <span>Diskon / Manual Fee</span>
                 </label>
                 ${it.Fee_Diskon === 'Ya'
-                  ? `<input type="number" class="input line-fee-manual" data-idx="${idx}" style="width:120px;min-height:32px;" value="${it.Fee_Final}" />`
+                  ? `<input type="number" class="input line-fee-manual" data-idx="${idx}" style="width:120px;min-height:32px;" value="${Number(it.Fee_Final) || 0}" />`
                   : `<span class="text-sec">Fee Otomatis: <strong>${window.UI.rp(it.Fee_Hitung)}</strong></span>`}
                 <strong class="tabular">Subtotal: ${window.UI.rp(it.Subtotal)}</strong>
               </div>
@@ -1861,7 +1914,7 @@ window.AdminPages = (function () {
     document.getElementById('btnQuickNewMbr').onclick = () => {
       openMemberModal(null, (created) => {
         draft.ID_Member = created.ID_Member;
-        document.getElementById('ofMember').innerHTML = window.UI.sortDesc(window.appState.members).map(m => `<option value="${m.ID_Member}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)}</option>`).join('');
+        document.getElementById('ofMember').innerHTML = window.UI.sortDesc(window.appState.members).map(m => `<option value="${window.UI.esc(m.ID_Member)}" ${draft.ID_Member === m.ID_Member ? 'selected' : ''}>${window.UI.esc(m.Nama)}</option>`).join('');
       });
     };
 
@@ -1948,10 +2001,10 @@ window.AdminPages = (function () {
                   <td>${window.UI.esc(o.Tgl_Bayar || '-')}</td>
                   <td>${o.Link_Bukti ? `<a href="${window.UI.esc(o.Link_Bukti)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;">Lihat Bukti</a>` : '-'}</td>
                   <td style="white-space:nowrap;">
-                    <button type="button" class="btn ${o.Status_Bayar === 'Lunas' ? 'btn-light' : 'btn-primary'} btn-xs btn-toggle-pay" data-id="${o.ID_Order}">
+                    <button type="button" class="btn ${o.Status_Bayar === 'Lunas' ? 'btn-light' : 'btn-primary'} btn-xs btn-toggle-pay" data-id="${window.UI.esc(o.ID_Order)}">
                       ${o.Status_Bayar === 'Lunas' ? 'Ubah ke Belum' : 'Tandai Lunas'}
                     </button>
-                    <label class="btn btn-secondary btn-xs" style="cursor:pointer;">Bukti<input type="file" class="in-bukti" data-id="${o.ID_Order}" accept="image/*" hidden /></label>
+                    <label class="btn btn-secondary btn-xs" style="cursor:pointer;">Bukti<input type="file" class="in-bukti" data-id="${window.UI.esc(o.ID_Order)}" accept="image/*" hidden /></label>
                   </td>
                 </tr>`;
               }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada data pembayaran.</td></tr>'}
@@ -1970,12 +2023,18 @@ window.AdminPages = (function () {
       b.onclick = () => {
         const o = window.appState.orders.find(x => x.ID_Order === b.dataset.id);
         if (!o) return;
+        const snapOrders = window.UI.clone(window.appState.orders);
         o.Status_Bayar = o.Status_Bayar === 'Lunas' ? 'Belum' : 'Lunas';
         o.Tgl_Bayar = o.Status_Bayar === 'Lunas' ? new Date().toLocaleString('id-ID') : '';
         window.Store.persistLocal();
         renderPayments();
         window.UI.toast(`${o.ID_Order} → ${o.Status_Bayar}`);
-        window.API.post('updatePayment', { ID_Order: o.ID_Order, Status_Bayar: o.Status_Bayar, Tgl_Bayar: o.Tgl_Bayar }).catch(err => window.UI.toast(err.message, 'err'));
+        window.API.post('updatePayment', { ID_Order: o.ID_Order, Status_Bayar: o.Status_Bayar, Tgl_Bayar: o.Tgl_Bayar }).catch(err => {
+          window.appState.orders = snapOrders;
+          window.Store.persistLocal();
+          renderPayments();
+          window.UI.toast('Status bayar dikembalikan (gagal sync server): ' + err.message, 'err');
+        });
       };
     });
 
@@ -1996,7 +2055,7 @@ window.AdminPages = (function () {
           window.Store.persistLocal();
           renderPayments();
           window.UI.toast('Bukti terunggah & status Lunas');
-          window.API.post('updatePayment', { ID_Order: o.ID_Order, Status_Bayar: 'Lunas', Tgl_Bayar: o.Tgl_Bayar, Link_Bukti: url });
+          await window.API.post('updatePayment', { ID_Order: o.ID_Order, Status_Bayar: 'Lunas', Tgl_Bayar: o.Tgl_Bayar, Link_Bukti: url });
         } catch (err) { window.UI.toast(err.message, 'err'); }
       };
     });
@@ -2036,11 +2095,11 @@ window.AdminPages = (function () {
             ${paged.items.length ? paged.items.map(o => {
               const m = memberById(o.ID_Member);
               return `<tr>
-                <td><strong>${window.UI.esc(m.Nama)}</strong> (${o.ID_Order})<div class="field-hint">${window.UI.esc(m.Alamat || '-')}</div></td>
+                <td><strong>${window.UI.esc(m.Nama)}</strong> (${window.UI.esc(o.ID_Order)})<div class="field-hint">${window.UI.esc(m.Alamat || '-')}</div></td>
                 <td><span class="badge badge-act">${window.UI.esc(o.Metode_Kirim)}</span></td>
                 <td>${window.UI.esc(o.Ekspedisi || '-')}<div class="field-hint">${window.UI.esc(o.No_Resi || '-')}</div></td>
                 <td>${window.UI.statusBadge(o.Status_Kirim)}</td>
-                <td><button type="button" class="btn btn-light btn-xs btn-edit-ship" data-id="${o.ID_Order}">Update Resi / Status</button></td>
+                <td><button type="button" class="btn btn-light btn-xs btn-edit-ship" data-id="${window.UI.esc(o.ID_Order)}">Update Resi / Status</button></td>
               </tr>`;
             }).join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">Belum ada data pengiriman.</td></tr>'}
           </tbody>
@@ -2073,13 +2132,19 @@ window.AdminPages = (function () {
              <button type="button" class="btn btn-hero btn-sm" id="btnSaveShipModal">Simpan</button>`
           );
           document.getElementById('btnSaveShipModal').onclick = () => {
+            const snapOrders = window.UI.clone(window.appState.orders);
             const fd = Object.fromEntries(new FormData(document.getElementById('shipModalForm')));
             Object.assign(o, fd);
             window.Store.persistLocal();
             window.UI.closeModal();
             renderShipping();
             window.UI.toast('Pengiriman diperbarui');
-            window.API.post('updateShipping', Object.assign({ ID_Order: o.ID_Order }, fd)).catch(err => window.UI.toast(err.message, 'err'));
+            window.API.post('updateShipping', Object.assign({ ID_Order: o.ID_Order }, fd)).catch(err => {
+              window.appState.orders = snapOrders;
+              window.Store.persistLocal();
+              renderShipping();
+              window.UI.toast('Update pengiriman dibatalkan (gagal sync server): ' + err.message, 'err');
+            });
           };
         };
       });
@@ -2101,7 +2166,7 @@ window.AdminPages = (function () {
       <div class="page-head">
         <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, atau unduh <strong>Gambar (PNG)</strong> lengkap dengan QR Code pembayaran.</p></div>
         <select id="invOrderSelect" class="select" style="max-width:360px;">
-          ${orders.map(o => `<option value="${o.ID_Order}" ${o.ID_Order === selId ? 'selected' : ''}>${o.ID_Order} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
+          ${orders.map(o => `<option value="${window.UI.esc(o.ID_Order)}" ${o.ID_Order === selId ? 'selected' : ''}>${window.UI.esc(o.ID_Order)} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
         </select>
       </div>
       <div id="invoiceContentArea"></div>
@@ -2164,7 +2229,7 @@ window.AdminPages = (function () {
                 <tbody>
                   ${items.map(it => `<tr>
                     <td><strong>${window.UI.esc(it.Nama_Snapshot)}</strong>${it.Fee_Diskon === 'Ya' ? `<div class="field-hint" style="color:var(--primary);">Fee diskon dari ${window.UI.rp(it.Fee_Hitung)}</div>` : ''}</td>
-                    <td>${it.Qty}x</td>
+                    <td>${Number(it.Qty) || 1}x</td>
                     <td class="tabular">${window.UI.rp(it.Harga_Satuan * it.Qty)}</td>
                     <td class="tabular">${window.UI.rp(it.Fee_Final)}</td>
                     <td class="tabular"><strong>${window.UI.rp(it.Subtotal)}</strong></td>
@@ -2298,11 +2363,11 @@ window.AdminPages = (function () {
                 <thead><tr><th>Label</th><th>Min (Rp)</th><th>Max (0=&infin;)</th><th>Tipe</th><th>Nilai</th></tr></thead>
                 <tbody>
                   ${tiers.map(t => `<tr>
-                    <td><input class="input fee-inp" data-id="${t.ID_Rule}" data-f="Label" style="min-height:36px;" value="${window.UI.esc(t.Label)}" /></td>
-                    <td><input type="number" class="input fee-inp" data-id="${t.ID_Rule}" data-f="Min_Harga" style="min-height:36px;width:105px;" value="${t.Min_Harga}" /></td>
-                    <td><input type="number" class="input fee-inp" data-id="${t.ID_Rule}" data-f="Max_Harga" style="min-height:36px;width:105px;" value="${t.Max_Harga}" /></td>
-                    <td><select class="select fee-inp" data-id="${t.ID_Rule}" data-f="Tipe_Fee" style="min-height:36px;width:105px;"><option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option><option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option></select></td>
-                    <td><input type="number" class="input fee-inp" data-id="${t.ID_Rule}" data-f="Nilai" style="min-height:36px;width:95px;" value="${t.Nilai}" /></td>
+                    <td><input class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Label" style="min-height:36px;" value="${window.UI.esc(t.Label)}" /></td>
+                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Min_Harga" style="min-height:36px;width:105px;" value="${Number(t.Min_Harga) || 0}" /></td>
+                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Max_Harga" style="min-height:36px;width:105px;" value="${Number(t.Max_Harga) || 0}" /></td>
+                    <td><select class="select fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Tipe_Fee" style="min-height:36px;width:105px;"><option value="Nominal" ${t.Tipe_Fee === 'Nominal' ? 'selected' : ''}>Nominal</option><option value="Persen" ${t.Tipe_Fee === 'Persen' ? 'selected' : ''}>Persen %</option></select></td>
+                    <td><input type="number" class="input fee-inp" data-id="${window.UI.esc(t.ID_Rule)}" data-f="Nilai" style="min-height:36px;width:95px;" value="${Number(t.Nilai) || 0}" /></td>
                   </tr>`).join('')}
                 </tbody>
               </table>
@@ -2316,9 +2381,9 @@ window.AdminPages = (function () {
                 <div class="card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                     <strong>${window.UI.esc(a.Label)}</strong>
-                    <label class="switch"><input type="checkbox" class="fee-chk" data-id="${a.ID_Rule}" ${a.Aktif !== 'Tidak' ? 'checked' : ''} /><span class="slider"></span></label>
+                    <label class="switch"><input type="checkbox" class="fee-chk" data-id="${window.UI.esc(a.ID_Rule)}" ${a.Aktif !== 'Tidak' ? 'checked' : ''} /><span class="slider"></span></label>
                   </div>
-                  <input type="number" class="input fee-inp" data-id="${a.ID_Rule}" data-f="Nilai" style="min-height:36px;" value="${a.Nilai}" />
+                  <input type="number" class="input fee-inp" data-id="${window.UI.esc(a.ID_Rule)}" data-f="Nilai" style="min-height:36px;" value="${Number(a.Nilai) || 0}" />
                   <div class="field-hint">${window.UI.esc(a.Keterangan || '')}</div>
                 </div>
               `).join('')}
@@ -2373,10 +2438,16 @@ window.AdminPages = (function () {
       };
     });
 
+    const origFeeRulesSnap = window.UI.clone(window.appState.feeRules);
     document.getElementById('btnSaveFeeAll').onclick = () => {
       window.Store.persistLocal();
       window.UI.toast('Aturan fee disimpan');
-      window.API.post('saveFeeRules', { rules: window.appState.feeRules }).catch(err => window.UI.toast(err.message, 'err'));
+      window.API.post('saveFeeRules', { rules: window.appState.feeRules }).catch(err => {
+        window.appState.feeRules = window.UI.clone(origFeeRulesSnap);
+        window.Store.persistLocal();
+        renderFeeRules();
+        window.UI.toast('Aturan fee dikembalikan (gagal sync server): ' + err.message, 'err');
+      });
     };
     document.getElementById('btnResetFee').onclick = async () => {
       if (!confirm('Kembalikan semua aturan fee ke nilai bawaan PRD?')) return;
@@ -2446,10 +2517,16 @@ window.AdminPages = (function () {
     };
 
     document.getElementById('btnSaveTpl').onclick = () => {
+      const prevTpl = window.appState.settings.Template_WA;
       window.appState.settings.Template_WA = ta.value;
       window.Store.persistLocal();
       window.UI.toast('Template nota disimpan');
-      window.API.post('saveSettings', { Template_WA: ta.value }).catch(err => window.UI.toast(err.message, 'err'));
+      window.API.post('saveSettings', { Template_WA: ta.value }).catch(err => {
+        window.appState.settings.Template_WA = prevTpl;
+        window.Store.persistLocal();
+        renderTemplateNota();
+        window.UI.toast('Template dikembalikan (gagal sync server): ' + err.message, 'err');
+      });
     };
   }
 
@@ -2567,12 +2644,19 @@ window.AdminPages = (function () {
 
       document.getElementById('settingsProfilForm').onsubmit = (e) => {
         e.preventDefault();
+        const snapSettings = window.UI.clone(window.appState.settings);
         const fd = Object.fromEntries(new FormData(e.target));
         Object.assign(window.appState.settings, fd);
         window.Store.persistLocal();
         window.App.applyBranding();
         window.UI.toast('Pengaturan profil, favicon & QRIS disimpan');
-        window.API.post('saveSettings', fd).catch(err => window.UI.toast(err.message, 'err'));
+        window.API.post('saveSettings', fd).catch(err => {
+          window.appState.settings = snapSettings;
+          window.Store.persistLocal();
+          window.App.applyBranding();
+          renderSettings();
+          window.UI.toast('Pengaturan dikembalikan (gagal sync server): ' + err.message, 'err');
+        });
       };
     } else if (activeSetTab === 'admins') {
       const paged = window.UI.paginate(window.appState.admins || [], pgState.admins, 8);
@@ -2598,13 +2682,37 @@ window.AdminPages = (function () {
             </div>
             <div id="adminsPg"></div>
           </div>
-          <div class="card">
-            <h3 class="h-serif" style="font-size:18px;margin-bottom:12px;">Ganti Kata Sandi Sendiri</h3>
-            <form id="changePassForm" style="display:flex;flex-direction:column;gap:12px;">
-              <div><label class="field-label">Kata Sandi Lama</label><input name="oldPassword" type="password" class="input" required /></div>
-              <div><label class="field-label">Kata Sandi Baru (min. 6 karakter)</label><input name="newPassword" type="password" class="input" required minlength="6" /></div>
-              <button type="submit" class="btn btn-hero btn-sm">Perbarui Kata Sandi</button>
-            </form>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <h3 class="h-serif" style="font-size:18px;margin-bottom:12px;">Ganti Kata Sandi Sendiri</h3>
+              <form id="changePassForm" style="display:flex;flex-direction:column;gap:12px;">
+                <div><label class="field-label">Kata Sandi Lama</label><input name="oldPassword" type="password" class="input" required /></div>
+                <div><label class="field-label">Kata Sandi Baru (min. 8 karakter)</label><input name="newPassword" type="password" class="input" required minlength="8" /></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-hero btn-sm">Perbarui Kata Sandi</button>
+                  <button type="button" class="btn btn-light btn-sm" id="btnRevokeOtherSessions">Keluar Semua Perangkat</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card card-ivory">
+              <h3 class="h-serif" style="font-size:17px;margin-bottom:4px;">Proteksi Anti-Bot Login (Cloudflare Turnstile — Opsional)</h3>
+              <p class="field-hint" style="margin:0 0 12px;">Proteksi bawaan (Honeypot, Throttling &amp; Lockout) sudah aktif otomatis. Isi kunci Cloudflare Turnstile di bawah bila ingin verifikasi CAPTCHA tambahan (disimpan aman di Script Properties).</p>
+              <form id="turnstileConfigForm" style="display:flex;flex-direction:column;gap:10px;">
+                <div>
+                  <label class="field-label">Turnstile Site Key (Publik)</label>
+                  <input name="TURNSTILE_SITE_KEY" class="input" style="min-height:38px;" value="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSiteKey) || '')}" placeholder="0x4AAAAAAA..." />
+                </div>
+                <div>
+                  <label class="field-label">Turnstile Secret Key (Rahasia Server)</label>
+                  <input name="TURNSTILE_SECRET_KEY" type="password" autocomplete="off" class="input" style="min-height:38px;" placeholder="${window.UI.esc((window.appState.securityConfig && window.appState.securityConfig.turnstileSecretSet) ? ('Tersimpan: ' + window.appState.securityConfig.turnstileSecretMasked + ' (kosongkan jika tidak diubah)') : 'Belum diisi — isi Secret Key dari Cloudflare')}" />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary btn-sm">Simpan Kunci Turnstile</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnDisableTurnstile">Nonaktifkan Turnstile</button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       `;
@@ -2617,7 +2725,7 @@ window.AdminPages = (function () {
           <form id="newAdminForm" style="display:flex;flex-direction:column;gap:12px;">
             <div><label class="field-label">Nama</label><input name="Nama" class="input" required /></div>
             <div><label class="field-label">Email</label><input name="Email" type="email" class="input" required /></div>
-            <div><label class="field-label">Kata Sandi Awal</label><input name="NewPassword" type="password" class="input" required minlength="6" /></div>
+            <div><label class="field-label">Kata Sandi Awal</label><input name="NewPassword" type="password" class="input" required minlength="8" /></div>
           </form>
         `, `<button type="button" class="btn btn-ghost btn-sm" onclick="UI.closeModal()">Batal</button><button type="button" class="btn btn-hero btn-sm" id="btnSaveNewAdm">Simpan</button>`);
         document.getElementById('btnSaveNewAdm').onclick = async () => {
@@ -2636,8 +2744,8 @@ window.AdminPages = (function () {
       };
       body.querySelectorAll('.btn-reset-adm').forEach(b => {
         b.onclick = async () => {
-          const np = prompt(`Masukkan kata sandi baru untuk ${b.dataset.email} (min. 6 karakter):`);
-          if (!np || np.length < 6) return;
+          const np = prompt(`Masukkan kata sandi baru untuk ${b.dataset.email} (min. 8 karakter):`);
+          if (!np || np.length < 8) return;
           try { await window.API.post('saveAdmin', { Email: b.dataset.email, NewPassword: np }); window.UI.toast('Kata sandi admin direset'); }
           catch (err) { window.UI.toast(err.message, 'err'); }
         };
@@ -2645,8 +2753,56 @@ window.AdminPages = (function () {
       document.getElementById('changePassForm').onsubmit = async (e) => {
         e.preventDefault();
         const fd = Object.fromEntries(new FormData(e.target));
-        try { await window.API.post('changePassword', fd); window.UI.toast('Kata sandi berhasil diubah'); e.target.reset(); }
-        catch (err) { window.UI.toast(err.message, 'err'); }
+        try {
+          const res = await window.API.post('changePassword', fd);
+          if (res && res.token) window.API.setToken(res.token);
+          window.UI.toast(res.message || 'Kata sandi berhasil diubah');
+          e.target.reset();
+        } catch (err) { window.UI.toast(err.message, 'err'); }
+      };
+
+      document.getElementById('btnRevokeOtherSessions').onclick = async () => {
+        if (!confirm('Cabut semua sesi login akun Anda di seluruh perangkat? Anda perlu login ulang setelah ini.')) return;
+        try {
+          await window.API.post('revokeAllSessions', {});
+          window.API.setToken('');
+          window.Store.clearAdminSensitiveState();
+          window.UI.toast('Semua sesi dicabut. Silakan login kembali.', 'warn');
+          window.location.hash = '#login';
+        } catch (err) { window.UI.toast(err.message, 'err'); }
+      };
+
+      document.getElementById('turnstileConfigForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(e.target));
+        const payload = {};
+        if (fd.TURNSTILE_SITE_KEY !== undefined) payload.TURNSTILE_SITE_KEY = fd.TURNSTILE_SITE_KEY.trim() || '__HAPUS__';
+        if (fd.TURNSTILE_SECRET_KEY && fd.TURNSTILE_SECRET_KEY.trim()) payload.TURNSTILE_SECRET_KEY = fd.TURNSTILE_SECRET_KEY.trim();
+        try {
+          const res = await window.API.post('saveSecuritySecrets', payload);
+          if (res && res.data) {
+            window.appState.securityConfig = Object.assign({}, window.appState.securityConfig, res.data);
+            window.appState.authConfig = {
+              turnstileSiteKey: res.data.turnstileSiteKey || '',
+              turnstileEnabled: !!(res.data.turnstileSiteKey && res.data.turnstileSecretSet)
+            };
+            window.Store.persistLocal();
+          }
+          window.UI.toast('Konfigurasi Turnstile disimpan aman di Script Properties');
+          renderSettings();
+        } catch (err) { window.UI.toast(err.message, 'err'); }
+      };
+
+      document.getElementById('btnDisableTurnstile').onclick = async () => {
+        if (!confirm('Nonaktifkan Cloudflare Turnstile? (Proteksi bawaan honeypot & lockout tetap aktif)')) return;
+        try {
+          const res = await window.API.post('saveSecuritySecrets', { TURNSTILE_SITE_KEY: '__HAPUS__', TURNSTILE_SECRET_KEY: '__HAPUS__' });
+          window.appState.securityConfig = Object.assign({}, window.appState.securityConfig, res.data || { turnstileSiteKey: '', turnstileSecretSet: false, turnstileSecretMasked: '' });
+          window.appState.authConfig = { turnstileSiteKey: '', turnstileEnabled: false };
+          window.Store.persistLocal();
+          window.UI.toast('Turnstile dinonaktifkan');
+          renderSettings();
+        } catch (err) { window.UI.toast(err.message, 'err'); }
       };
     } else if (activeSetTab === 'migrasi') {
       const sheets = ['Events', 'Items', 'Members', 'Orders', 'OrderItems', 'Config_Fee', 'Settings'];

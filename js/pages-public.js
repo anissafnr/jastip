@@ -152,7 +152,7 @@ window.PublicPages = (function () {
          ${item.Kategori ? `<span class="badge badge-act">${window.UI.esc(item.Kategori)}</span>` : ''}
          ${item.Tipe_AddOn ? `<span class="badge badge-warn">${window.UI.esc(item.Tipe_AddOn)}</span>` : ''}
        </div>
-       <div class="field-hint" style="margin-bottom:4px;">Kode: <strong>${window.UI.esc(item.Kode || '-')}</strong>${item.Berat_gram ? ` &bull; Berat: ${item.Berat_gram} gr` : ''}</div>
+       <div class="field-hint" style="margin-bottom:4px;">Kode: <strong>${window.UI.esc(item.Kode || '-')}</strong>${Number(item.Berat_gram) ? ` &bull; Berat: ${Number(item.Berat_gram)} gr` : ''}</div>
        <h3 class="h-serif" style="font-size:21px;margin-bottom:8px;">${window.UI.esc(item.Nama)}</h3>
        <div class="h-serif tabular" style="font-size:24px;color:var(--primary-dark);margin-bottom:14px;">${window.UI.rp(item.Harga_Satuan)}</div>
        <div class="card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
@@ -292,9 +292,9 @@ window.PublicPages = (function () {
           <div class="field-hint">${window.UI.rp(c.Harga_Satuan)} / item</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn btn-light btn-xs cart-qty" data-id="${c.ID_Item}" data-d="-1">&minus;</button>
-          <strong style="min-width:24px;text-align:center;">${c.qty}</strong>
-          <button type="button" class="btn btn-light btn-xs cart-qty" data-id="${c.ID_Item}" data-d="1">+</button>
+          <button type="button" class="btn btn-light btn-xs cart-qty" data-id="${window.UI.esc(c.ID_Item)}" data-d="-1">&minus;</button>
+          <strong style="min-width:24px;text-align:center;">${Number(c.qty) || 1}</strong>
+          <button type="button" class="btn btn-light btn-xs cart-qty" data-id="${window.UI.esc(c.ID_Item)}" data-d="1">+</button>
         </div>
       </div>
     `).join('');
@@ -322,8 +322,44 @@ window.PublicPages = (function () {
     if (clr) clr.onclick = () => { window.Store.clearCart(); window.UI.closeModal(); };
   }
 
+  let turnstileWidgetId = null;
+  let turnstileToken = '';
+
+  function loadAndMountTurnstile(siteKey) {
+    const mount = document.getElementById('turnstileMount');
+    if (!mount || !siteKey) return;
+    mount.classList.remove('hidden');
+    turnstileToken = '';
+
+    const renderWidget = () => {
+      if (!window.turnstile || !document.getElementById('turnstileMount')) return;
+      mount.innerHTML = '';
+      turnstileWidgetId = window.turnstile.render(mount, {
+        sitekey: siteKey,
+        theme: 'light',
+        callback: (tok) => { turnstileToken = tok; },
+        'expired-callback': () => { turnstileToken = ''; },
+        'error-callback': () => { turnstileToken = ''; }
+      });
+    };
+
+    if (window.turnstile) { renderWidget(); return; }
+    if (!document.getElementById('cfTurnstileScript')) {
+      const s = document.createElement('script');
+      s.id = 'cfTurnstileScript';
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true; s.defer = true;
+      s.onload = renderWidget;
+      document.head.appendChild(s);
+    }
+  }
+
   function renderLogin() {
     const shell = document.getElementById('loginShell');
+    const loginRenderedAt = Date.now();
+    turnstileToken = '';
+    turnstileWidgetId = null;
+
     shell.innerHTML = `
       <div class="login-card">
         <div class="brand-emblem" style="margin:0 auto 12px;width:48px;height:48px;">
@@ -333,16 +369,23 @@ window.PublicPages = (function () {
         <h1 class="h-serif" style="font-size:24px;margin-top:2px;">Login Admin</h1>
         <p class="field-hint">Masuk untuk mengelola event, katalog produk, member, pesanan, dan nota resmi.</p>
         <div id="loginErrorBox" class="login-error hidden" style="margin-top:14px;"></div>
-        <form id="adminLoginForm">
+        <form id="adminLoginForm" autocomplete="on">
+          <!-- Honeypot Anti-Bot (F-05): tidak terlihat oleh pengguna manusia -->
+          <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+            <label for="loginHpWebsite">Website</label>
+            <input id="loginHpWebsite" name="hp_website" type="text" tabindex="-1" autocomplete="off" value="" />
+          </div>
           <div>
             <label class="field-label" for="loginEmail">Email Admin</label>
-            <input id="loginEmail" class="input" type="email" required placeholder="anissa@jastip.id" value="${window.API.isDemoMode() ? 'anissa@jastip.id' : ''}" />
+            <input id="loginEmail" class="input" type="email" required autocomplete="username" placeholder="anissa@jastip.id" value="${window.API.isDemoMode() ? 'anissa@jastip.id' : ''}" />
           </div>
           <div>
             <label class="field-label" for="loginPass">Kata Sandi</label>
-            <input id="loginPass" class="input" type="password" required placeholder="Masukkan kata sandi" value="${window.API.isDemoMode() ? 'Admin123!' : ''}" />
+            <input id="loginPass" class="input" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" value="${window.API.isDemoMode() ? 'Admin123!' : ''}" />
           </div>
+          <div id="turnstileMount" class="hidden" style="display:flex;justify-content:center;margin:4px 0;"></div>
           <button type="submit" id="btnLoginSubmit" class="btn btn-hero" style="width:100%;margin-top:6px;">Masuk ke Dashboard &rarr;</button>
+          <p class="field-hint" style="text-align:center;margin:4px 0 0;">Sesi disimpan sementara di tab ini (maks. 2 jam &amp; otomatis keluar setelah 30 menit idle).</p>
         </form>
         <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
           <a href="#katalog" class="btn btn-ghost btn-sm">&larr; Kembali ke Katalog Publik</a>
@@ -350,24 +393,61 @@ window.PublicPages = (function () {
       </div>
     `;
 
+    // Cek apakah Cloudflare Turnstile diaktifkan di Script Properties server
+    const cachedSiteKey = window.appState.authConfig && window.appState.authConfig.turnstileSiteKey;
+    if (cachedSiteKey && window.appState.authConfig.turnstileEnabled) {
+      loadAndMountTurnstile(cachedSiteKey);
+    } else if (!window.API.isDemoMode()) {
+      window.API.post('getAuthConfig', {}).then(res => {
+        if (res && res.data) {
+          window.appState.authConfig = res.data;
+          if (res.data.turnstileEnabled && res.data.turnstileSiteKey) {
+            loadAndMountTurnstile(res.data.turnstileSiteKey);
+          }
+        }
+      }).catch(() => {});
+    }
+
     document.getElementById('adminLoginForm').onsubmit = async (e) => {
       e.preventDefault();
       const errBox = document.getElementById('loginErrorBox');
       const btn = document.getElementById('btnLoginSubmit');
       errBox.classList.add('hidden');
-      btn.disabled = true; btn.textContent = 'Memverifikasi...';
 
+      const hpVal = (document.getElementById('loginHpWebsite')?.value || '').trim();
+      if (hpVal) return; // Blokir bot pengisi honeypot secara diam-diam
+
+      // Cegah submit instan oleh skrip bot (< 600ms sejak form dibuka)
+      if (!window.API.isDemoMode() && (Date.now() - loginRenderedAt) < 600) {
+        errBox.textContent = 'Mohon tunggu sebentar sebelum masuk.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const turnstileRequired = !!(window.appState.authConfig && window.appState.authConfig.turnstileEnabled);
+      if (!window.API.isDemoMode() && turnstileRequired && !turnstileToken) {
+        errBox.textContent = 'Selesaikan verifikasi keamanan (Cloudflare Turnstile) terlebih dahulu.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true; btn.textContent = 'Memverifikasi...';
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPass').value;
 
       try {
         if (window.API.isDemoMode()) {
-          window.API.setToken('demo_token');
+          window.API.setToken('demo_token_local_preview_000000000000');
           window.UI.toast('Masuk dalam Mode Pratinjau Lokal');
           window.location.hash = '#dashboard';
           return;
         }
-        const res = await window.API.post('login', { email, password });
+        const res = await window.API.post('login', {
+          email,
+          password,
+          hp_website: hpVal,
+          cfToken: turnstileToken
+        });
         window.API.setToken(res.token);
         window.appState.currentAdmin = res.admin;
         window.UI.toast(res.message || 'Login berhasil');
@@ -376,6 +456,9 @@ window.PublicPages = (function () {
       } catch (err) {
         errBox.textContent = err.message || 'Email atau kata sandi salah.';
         errBox.classList.remove('hidden');
+        if (window.turnstile && turnstileWidgetId !== null) {
+          try { window.turnstile.reset(turnstileWidgetId); turnstileToken = ''; } catch (_) {}
+        }
       } finally {
         btn.disabled = false; btn.textContent = 'Masuk ke Dashboard →';
       }

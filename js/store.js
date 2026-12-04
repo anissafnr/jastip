@@ -75,18 +75,129 @@ window.Store = (function () {
     ]
   };
 
-  window.appState = loadInitialState();
+  const LEGACY_STORAGE_KEYS = ['jastip_adm_cache_v1', 'jastip_adm_cache_v2', 'jastip_pub_cache_v1', 'jastip_pub_cache_v2'];
 
-  function loadInitialState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(window.APP_CONFIG.CACHE_KEYS.ADMIN) || 'null');
-      if (saved && saved.events) return Object.assign({}, SEED_STATE, saved);
-    } catch (e) {}
-    return JSON.parse(JSON.stringify(SEED_STATE));
+  function purgeLegacyPlaintextCaches() {
+    try { LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}
   }
 
+  function buildPublicSnapshot(st) {
+    const pubSettings = st.settings || SEED_STATE.settings;
+    return {
+      selectedEventId: st.selectedEventId || '',
+      events: (st.events || []).filter(e => String(e.Status || '').toLowerCase() !== 'draft').map(e => ({
+        ID_Event: e.ID_Event, Nama_Event: e.Nama_Event, Lokasi: e.Lokasi,
+        Tanggal: e.Tanggal, Status: e.Status, Tutup_PO: e.Tutup_PO, Created_At: e.Created_At || ''
+      })),
+      items: (st.items || []).map(it => ({
+        ID_Item: it.ID_Item, ID_Event: it.ID_Event, Kode: it.Kode, Nama: it.Nama,
+        Kategori: it.Kategori, Harga_Satuan: Number(it.Harga_Satuan) || 0,
+        Berat_gram: Number(it.Berat_gram) || 0, Tipe_AddOn: it.Tipe_AddOn || '',
+        Status: it.Status || 'Available', URL_Gambar: it.URL_Gambar || '',
+        Keterangan: it.Keterangan || '', Created_At: it.Created_At || ''
+      })),
+      settings: {
+        Nama_Toko: pubSettings.Nama_Toko,
+        Tagline: pubSettings.Tagline,
+        Instagram: pubSettings.Instagram,
+        WhatsApp: pubSettings.WhatsApp,
+        Alamat: pubSettings.Alamat,
+        Favicon_URL: pubSettings.Favicon_URL || ''
+      },
+      authConfig: st.authConfig || { turnstileSiteKey: '', turnstileEnabled: false }
+    };
+  }
+
+  function loadInitialState() {
+    purgeLegacyPlaintextCaches();
+    const isDemo = window.API && window.API.isDemoMode();
+    const base = isDemo
+      ? JSON.parse(JSON.stringify(SEED_STATE))
+      : {
+          currentAdmin: null,
+          selectedEventId: '',
+          events: [],
+          items: [],
+          members: [],
+          orders: [],
+          orderItems: [],
+          feeRules: JSON.parse(JSON.stringify(SEED_STATE.feeRules)),
+          settings: Object.assign({}, SEED_STATE.settings),
+          admins: [],
+          authConfig: { turnstileSiteKey: '', turnstileEnabled: false },
+          securityConfig: { turnstileSiteKey: '', turnstileSecretSet: false, turnstileSecretMasked: '', sessionTtlMinutes: 120 }
+        };
+
+    // 1. Hydrate katalog publik dari localStorage (tanpa PII / transaksi)
+    try {
+      const pubSaved = JSON.parse(localStorage.getItem(window.APP_CONFIG.CACHE_KEYS.PUBLIC) || 'null');
+      if (pubSaved && Array.isArray(pubSaved.events)) {
+        base.events = pubSaved.events;
+        base.items = pubSaved.items || [];
+        base.selectedEventId = pubSaved.selectedEventId || base.selectedEventId;
+        base.settings = Object.assign({}, base.settings, pubSaved.settings || {});
+        if (pubSaved.authConfig) base.authConfig = pubSaved.authConfig;
+      }
+    } catch (e) {}
+
+    // 2. Hydrate data sensitif Admin HANYA dari sessionStorage bila token sesi aktif (F-03 & F-04)
+    try {
+      const hasToken = window.API && (window.API.getToken() || window.API.isDemoMode());
+      if (hasToken) {
+        const admSaved = JSON.parse(sessionStorage.getItem(window.APP_CONFIG.CACHE_KEYS.ADMIN_STATE) || 'null');
+        if (admSaved && admSaved.events) {
+          Object.assign(base, admSaved);
+        }
+      } else {
+        sessionStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.ADMIN_STATE);
+      }
+    } catch (e) {}
+
+    return base;
+  }
+
+  window.appState = loadInitialState();
+
   function persistLocal() {
-    try { localStorage.setItem(window.APP_CONFIG.CACHE_KEYS.ADMIN, JSON.stringify(window.appState)); } catch (e) {}
+    purgeLegacyPlaintextCaches();
+    // 1. localStorage: HANYA data katalog publik (ZERO PII pelanggan / transaksi pembayaran)
+    try {
+      localStorage.setItem(
+        window.APP_CONFIG.CACHE_KEYS.PUBLIC,
+        JSON.stringify(buildPublicSnapshot(window.appState))
+      );
+    } catch (e) {}
+
+    // 2. sessionStorage: data Admin (members, orders, orderItems, Link_Bukti, admins) hanya saat sesi aktif
+    try {
+      const hasToken = window.API && (window.API.getToken() || window.API.isDemoMode());
+      if (hasToken) {
+        sessionStorage.setItem(window.APP_CONFIG.CACHE_KEYS.ADMIN_STATE, JSON.stringify(window.appState));
+      } else {
+        sessionStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.ADMIN_STATE);
+      }
+    } catch (e) {}
+  }
+
+  function clearAdminSensitiveState() {
+    try { sessionStorage.removeItem(window.APP_CONFIG.CACHE_KEYS.ADMIN_STATE); } catch (e) {}
+    purgeLegacyPlaintextCaches();
+    window.appState.currentAdmin = null;
+    window.appState.members = [];
+    window.appState.orders = [];
+    window.appState.orderItems = [];
+    window.appState.admins = [];
+    window.appState.securityConfig = { turnstileSiteKey: '', turnstileSecretSet: false, turnstileSecretMasked: '', sessionTtlMinutes: 120 };
+    if (window.appState.settings) {
+      window.appState.settings = {
+        Nama_Toko: window.appState.settings.Nama_Toko || SEED_STATE.settings.Nama_Toko,
+        Tagline: window.appState.settings.Tagline || SEED_STATE.settings.Tagline,
+        Instagram: window.appState.settings.Instagram || SEED_STATE.settings.Instagram,
+        WhatsApp: window.appState.settings.WhatsApp || SEED_STATE.settings.WhatsApp,
+        Alamat: window.appState.settings.Alamat || SEED_STATE.settings.Alamat,
+        Favicon_URL: window.appState.settings.Favicon_URL || ''
+      };
+    }
   }
 
   function getCart() {
@@ -183,6 +294,7 @@ window.Store = (function () {
       if (res.data.events) window.appState.events = res.data.events;
       if (res.data.items) window.appState.items = res.data.items;
       if (res.data.settings) window.appState.settings = Object.assign({}, window.appState.settings, res.data.settings);
+      if (res.data.authConfig) window.appState.authConfig = res.data.authConfig;
       if (res.data.activeEvent) window.appState.selectedEventId = res.data.activeEvent.ID_Event;
       persistLocal();
     }
@@ -204,7 +316,7 @@ window.Store = (function () {
   }
 
   return {
-    DEFAULT_TEMPLATE_WA, persistLocal,
+    DEFAULT_TEMPLATE_WA, persistLocal, clearAdminSensitiveState,
     getCart, addToCart, updateCartQty, clearCart,
     computeUnitFee, renderWhatsAppInvoice, refreshPublic, refreshAdmin
   };
