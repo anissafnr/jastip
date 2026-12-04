@@ -102,7 +102,7 @@ window.PublicPages = (function () {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/></svg>
             </div>
             <strong>Transparan &amp; Ramah</strong>
-            <p class="field-hint" style="margin:0;">Nota rincian jelas dalam teks WhatsApp &amp; PDF/PNG resmi.</p>
+            <p class="field-hint" style="margin:0;">Nota rincian jelas dalam teks WhatsApp, gambar &amp; faktur cetak resmi.</p>
           </div>
         </div>
       </section>
@@ -138,9 +138,11 @@ window.PublicPages = (function () {
 
   function openProductDetailModal(item) {
     const avail = item.Status === 'Available';
-    const imgBlock = item.URL_Gambar
+    const resolvedDetailImg = item.URL_Gambar ? window.UI.imgUrl(item.URL_Gambar) : '';
+    const imgBlock = resolvedDetailImg
       ? `<div style="background:var(--surface-ivory);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;max-height:360px;">
-           <img src="${window.UI.esc(item.URL_Gambar)}" alt="${window.UI.esc(item.Nama)}" style="max-height:330px;width:auto;max-width:100%;object-fit:contain;border-radius:10px;" />
+           <img src="${window.UI.esc(resolvedDetailImg)}" alt="${window.UI.esc(item.Nama)}" referrerpolicy="no-referrer" class="js-img-fallback" style="max-height:330px;width:auto;max-width:100%;object-fit:contain;border-radius:10px;" />
+           <div class="prod-placeholder" style="display:none;min-height:140px;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(item.Kategori || 'Produk')}</small></div>
          </div>`
       : '';
 
@@ -204,8 +206,9 @@ window.PublicPages = (function () {
       const avail = it.Status === 'Available';
       const desc = String(it.Keterangan || '').trim();
       const isLongText = desc.length > 48 || String(it.Nama || '').length > 46 || desc.includes('\n');
-      const imgHtml = it.URL_Gambar
-        ? `<img src="${window.UI.esc(it.URL_Gambar)}" alt="${window.UI.esc(it.Nama)}" loading="lazy" class="js-img-fallback" />
+      const resolvedCardImg = it.URL_Gambar ? window.UI.imgUrl(it.URL_Gambar) : '';
+      const imgHtml = resolvedCardImg
+        ? `<img src="${window.UI.esc(resolvedCardImg)}" alt="${window.UI.esc(it.Nama)}" loading="lazy" referrerpolicy="no-referrer" class="js-img-fallback" />
            <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(it.Kategori || 'Produk')}</small></div>`
         : `<div class="prod-placeholder"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(it.Kategori || 'Produk')}</small></div>`;
 

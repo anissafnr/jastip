@@ -31,12 +31,54 @@ window.UI = (function () {
     return clean;
   }
 
-  // F-08: Fallback gambar terpusat tanpa atribut inline handler (kompatibel CSP ketat)
+  function extractDriveId(url) {
+    let s = String(url || '').trim();
+    if (!s) return '';
+    const hyp = s.match(/^=?HYPERLINK\(\s*"([^"]+)"/i);
+    if (hyp) s = hyp[1].trim();
+    let m = s.match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?[^#]*id=|uc\?[^#]*id=|thumbnail\?[^#]*id=)([A-Za-z0-9_-]{20,})/);
+    if (m) return m[1];
+    m = s.match(/drive\.usercontent\.google\.com\/download\?[^#]*id=([A-Za-z0-9_-]{20,})/);
+    if (m) return m[1];
+    m = s.match(/docs\.google\.com\/uc\?[^#]*id=([A-Za-z0-9_-]{20,})/);
+    if (m) return m[1];
+    m = s.match(/googleusercontent\.com\/d\/([A-Za-z0-9_-]{20,})/);
+    if (m) return m[1];
+    return '';
+  }
+
+  function imgUrl(url) {
+    let s = String(url || '').trim();
+    if (!s) return '';
+    const hyp = s.match(/^=?HYPERLINK\(\s*"([^"]+)"/i);
+    if (hyp) s = hyp[1].trim();
+    if (s.startsWith('data:image/') || s.startsWith('blob:')) return s;
+    const id = extractDriveId(s);
+    if (id) return 'https://lh3.googleusercontent.com/d/' + id + '=w1000';
+    return s;
+  }
+
+  // F-08 & Image Resilience: Auto-retry 3 endpoint Google Drive + fallback placeholder tanpa inline handler
   document.addEventListener('error', (e) => {
     const t = e.target;
-    if (t && t.tagName === 'IMG' && t.classList.contains('js-img-fallback')) {
+    if (!t || t.tagName !== 'IMG') return;
+    const rawSrc = t.dataset.origSrc || t.getAttribute('src') || '';
+    const driveId = extractDriveId(rawSrc);
+    const step = Number(t.dataset.imgTry || '0');
+    if (driveId && step < 2) {
+      t.dataset.origSrc = rawSrc;
+      t.dataset.imgTry = String(step + 1);
+      t.referrerPolicy = 'no-referrer';
+      t.src = step === 0
+        ? ('https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1000')
+        : ('https://drive.google.com/uc?export=view&id=' + driveId);
+      return;
+    }
+    if (t.classList.contains('js-img-fallback')) {
       t.style.display = 'none';
-      if (t.nextElementSibling) t.nextElementSibling.style.display = 'flex';
+      if (t.nextElementSibling) {
+        t.nextElementSibling.style.display = t.dataset.fallbackDisplay || 'flex';
+      }
     }
   }, true);
 
@@ -166,5 +208,5 @@ window.UI = (function () {
     settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
   };
 
-  return { rp, esc, clone, safeSheetValue, sanitizeSheetRow, toast, openModal, closeModal, debounce, waLink, statusBadge, sortDesc, paginate, paginationHtml, bindPagination, ICONS };
+  return { rp, esc, clone, extractDriveId, imgUrl, safeSheetValue, sanitizeSheetRow, toast, openModal, closeModal, debounce, waLink, statusBadge, sortDesc, paginate, paginationHtml, bindPagination, ICONS };
 })();

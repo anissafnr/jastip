@@ -1444,3 +1444,100 @@ body.has-floating-cart .toast-container {
     overflow: visible !important;
   }
 }
+
+
+/* ==========================================================================
+   V8.0: MERGED KATEGORI IN KATALOG BARANG + SEARCHABLE ORDER COMBO +
+         FIXED SCROLLABLE INVOICE PREVIEW (H & V SCROLL ON MOBILE)
+   ========================================================================== */
+
+/* Katalog Barang — Kategori inline di antara col-prod-name dan field-hint */
+.cat-admin-table .col-prod {
+  min-width: 260px;
+  width: 44%;
+}
+.col-prod-cat {
+  margin: 4px 0 3px;
+}
+.cat-badge-inline {
+  white-space: normal;
+  line-height: 1.25;
+  text-align: left;
+  font-size: 10.5px;
+  padding: 2.5px 9px;
+  border-radius: 8px;
+  word-break: break-word;
+}
+
+/* Searchable Order Dropdown in Nota & Invoice */
+.inv-order-combo {
+  flex: 0 1 400px;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* Fixed-Format Scrollable Invoice Preview (no responsive reflow inside paper) */
+.inv-preview-viewport {
+  width: 100%;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+}
+.inv-paper-fixed {
+  min-width: 620px;
+  width: 100%;
+  padding: 24px !important;
+}
+.inv-paper-fixed .inv-brand-title {
+  font-size: 30px !important;
+}
+.inv-paper-fixed .inv-head-row,
+.inv-paper-fixed .inv-meta-row,
+.inv-paper-fixed .invoice-pay-qr {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  text-align: left !important;
+}
+.inv-paper-fixed .inv-head-right,
+.inv-paper-fixed .inv-meta-right {
+  text-align: right !important;
+}
+.inv-paper-fixed .inv-table th,
+.inv-paper-fixed .inv-table td {
+  padding: 10px !important;
+  font-size: 12.5px !important;
+}
+.inv-scroll-hint {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .inv-order-combo {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .inv-preview-viewport {
+    max-height: 68vh;
+    padding: 4px;
+    border: 1px dashed var(--border-strong);
+    background: var(--surface-ivory);
+  }
+}
+
+@media print {
+  .inv-preview-viewport {
+    overflow: visible !important;
+    max-height: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .inv-paper-fixed {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 700px !important;
+  }
+}

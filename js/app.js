@@ -22,15 +22,16 @@ window.App = (function () {
 
   function applyBranding() {
     const st = (window.appState && window.appState.settings) || {};
+    const favUrl = st.Favicon_URL ? window.UI.imgUrl(st.Favicon_URL) : '';
     const favLink = document.getElementById('appFavicon');
     if (favLink) {
-      favLink.href = st.Favicon_URL || DEFAULT_FAVICON;
-      favLink.type = st.Favicon_URL ? 'image/png' : 'image/svg+xml';
+      favLink.href = favUrl || DEFAULT_FAVICON;
+      favLink.type = favUrl ? 'image/png' : 'image/svg+xml';
     }
     const emb = document.getElementById('pubBrandEmblem');
     if (emb) {
-      emb.innerHTML = st.Favicon_URL
-        ? `<img src="${window.UI.esc(st.Favicon_URL)}" alt="Logo" />`
+      emb.innerHTML = favUrl
+        ? `<img src="${window.UI.esc(favUrl)}" alt="Logo" referrerpolicy="no-referrer" class="js-img-fallback" /><span style="display:none;align-items:center;justify-content:center;">${DEFAULT_EMBLEM_SVG}</span>`
         : DEFAULT_EMBLEM_SVG;
     }
     const brandName = st.Nama_Toko || 'Jastip by @anissafnr';

@@ -606,7 +606,6 @@ window.AdminPages = (function () {
           <thead><tr>
             <th style="width:36px;"><input type="checkbox" id="chkAllItems" name="chkAllItems" ${paged.items.length > 0 && paged.items.every(i => selectedItemIds.has(i.ID_Item)) ? 'checked' : ''} aria-label="Pilih semua barang di halaman ini" /></th>
             <th class="col-prod">Produk</th>
-            <th class="col-cat">Kategori</th>
             <th class="col-price">Harga Barang</th>
             <th class="col-fee">Est. Fee</th>
             <th class="col-weight">Berat &amp; Add-on</th>
@@ -616,18 +615,21 @@ window.AdminPages = (function () {
           <tbody>
             ${paged.items.length ? paged.items.map(i => {
               const fee = window.Store.computeUnitFee(i.Harga_Satuan, i.Berat_gram, i.Tipe_AddOn);
+              const thumbUrl = i.URL_Gambar ? window.UI.imgUrl(i.URL_Gambar) : '';
               return `<tr>
                 <td><input type="checkbox" id="chkItem_${window.UI.esc(i.ID_Item)}" name="chkItem_${window.UI.esc(i.ID_Item)}" class="chk-item" data-id="${window.UI.esc(i.ID_Item)}" aria-label="Pilih ${window.UI.esc(i.Nama)}" ${selectedItemIds.has(i.ID_Item) ? 'checked' : ''} /></td>
                 <td class="col-prod">
                   <div style="display:flex;align-items:center;gap:10px;">
-                    ${i.URL_Gambar ? `<img src="${window.UI.esc(i.URL_Gambar)}" class="thumb-sm" alt="" />` : `<div class="thumb-sm" style="display:grid;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`}
+                    ${thumbUrl
+                      ? `<img src="${window.UI.esc(thumbUrl)}" referrerpolicy="no-referrer" class="thumb-sm js-img-fallback" data-fallback-display="grid" alt="${window.UI.esc(i.Nama)}" /><div class="thumb-sm" style="display:none;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`
+                      : `<div class="thumb-sm" style="display:grid;place-items:center;font-size:10px;color:var(--primary);">IMG</div>`}
                     <div style="min-width:0;">
                       <div class="col-prod-name">${window.UI.esc(i.Nama)}</div>
+                      <div class="col-prod-cat"><span class="badge badge-act cat-badge-inline">${window.UI.esc(i.Kategori || 'Umum')}</span></div>
                       <div class="field-hint">${window.UI.esc(i.Kode)}</div>
                     </div>
                   </div>
                 </td>
-                <td class="col-cat"><span class="badge badge-act cat-badge-wrap">${window.UI.esc(i.Kategori || 'Umum')}</span></td>
                 <td class="tabular col-price"><strong>${window.UI.rp(i.Harga_Satuan)}</strong></td>
                 <td class="tabular col-fee" style="color:var(--primary);">+${window.UI.rp(fee.totalUnitFee)}</td>
                 <td class="col-weight">${Number(i.Berat_gram) || 0} gr ${i.Tipe_AddOn ? `<div class="field-hint">${window.UI.esc(i.Tipe_AddOn)}</div>` : ''}</td>
@@ -639,7 +641,7 @@ window.AdminPages = (function () {
                 </td>
                 <td class="col-act"><a href="#item-form?id=${encodeURIComponent(i.ID_Item)}" class="btn btn-light btn-xs">Ubah</a></td>
               </tr>`;
-            }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada barang di event ini.</td></tr>'}
+            }).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">Belum ada barang di event ini.</td></tr>'}
           </tbody>
         </table>
       `;
@@ -853,7 +855,7 @@ window.AdminPages = (function () {
             <div class="upload-preview-stage">
               <div class="upload-photo-box" id="ifPhotoBox">
                 <span class="photo-main-tag">Foto Utama</span>
-                <img id="ifPhotoPreview" class="${draft.URL_Gambar ? '' : 'hidden'}" src="${window.UI.esc(draft.URL_Gambar)}" alt="Pratinjau Foto Produk" />
+                <img id="ifPhotoPreview" class="${draft.URL_Gambar ? '' : 'hidden'}" src="${window.UI.esc(window.UI.imgUrl(draft.URL_Gambar))}" referrerpolicy="no-referrer" alt="Pratinjau Foto Produk" />
                 <div id="ifPhotoEmpty" class="${draft.URL_Gambar ? 'hidden' : ''}" style="text-align:center;color:var(--text-muted);font-size:12px;">
                   <div style="font-family:var(--font-script);font-size:26px;color:var(--primary);">Jastip</div>
                   Belum ada foto
@@ -1055,7 +1057,10 @@ window.AdminPages = (function () {
       const pEmpty = document.getElementById('ifPhotoEmpty');
       const rmBtn = document.getElementById('btnRemoveItemPhoto');
       if (draft.URL_Gambar) {
-        pImg.src = draft.URL_Gambar;
+        const resolvedItemUrl = window.UI.imgUrl(draft.URL_Gambar);
+        delete pImg.dataset.imgTry;
+        pImg.dataset.origSrc = draft.URL_Gambar;
+        pImg.src = resolvedItemUrl;
         pImg.classList.remove('hidden');
         pEmpty.classList.add('hidden');
         rmBtn.classList.remove('hidden');
@@ -1087,8 +1092,9 @@ window.AdminPages = (function () {
       document.getElementById('ifStatusQuickToggle').checked = avail;
 
       // Update Live Card Preview
-      const imgBlock = draft.URL_Gambar
-        ? `<img src="${window.UI.esc(draft.URL_Gambar)}" alt="${window.UI.esc(draft.Nama || 'Preview')}" class="js-img-fallback" />
+      const resolvedLiveImg = draft.URL_Gambar ? window.UI.imgUrl(draft.URL_Gambar) : '';
+      const imgBlock = resolvedLiveImg
+        ? `<img src="${window.UI.esc(resolvedLiveImg)}" alt="${window.UI.esc(draft.Nama || 'Preview')}" referrerpolicy="no-referrer" class="js-img-fallback" />
            <div class="prod-placeholder" style="display:none;"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`
         : `<div class="prod-placeholder"><span style="font-family:var(--font-script);font-size:26px;">Jastip</span><small>${window.UI.esc(draft.Kategori || 'Produk')}</small></div>`;
 
@@ -1382,7 +1388,7 @@ window.AdminPages = (function () {
           const Berat_gram = Number(r['Berat (gram)'] || r['Berat_gram'] || 0) || 0;
           const Tipe_AddOn = String(r['Add-on'] || r['Tipe_AddOn'] || '').trim();
           const Status = String(r['Status'] || 'Available').trim();
-          const URL_Gambar = String(r['Link Gambar'] || r['URL_Gambar'] || '').trim();
+          const URL_Gambar = window.UI.imgUrl(r['Link Gambar'] || r['URL_Gambar'] || r['URL Gambar'] || r['Link Foto'] || r['Gambar'] || r['Foto'] || '');
           const Keterangan = String(r['Keterangan'] || '').trim();
           const errors = [];
           if (!Kode) errors.push('Kode kosong');
@@ -1685,14 +1691,14 @@ window.AdminPages = (function () {
               <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
                 <label class="field-label" for="ofQrUrl">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
                 <div class="of-qr-row">
-                  <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(draft.QR_Code_URL)}" alt="Preview QR" />
+                  <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(window.UI.imgUrl(draft.QR_Code_URL))}" referrerpolicy="no-referrer" alt="Preview QR" />
                   <div style="flex:1;min-width:0;width:100%;">
                     <div class="of-qr-controls">
                       <input id="ofQrUrl" name="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
                       <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" name="ofQrFile" accept="image/*" hidden /></label>
                       <button type="button" class="btn btn-ghost btn-sm" id="btnClearOrderQr">Hapus</button>
                     </div>
-                    <div class="field-hint" id="ofQrHint">Jika dikosongkan, nota PDF &amp; PNG otomatis menggunakan <strong>QRIS Standar</strong> dari menu Pengaturan.</div>
+                    <div class="field-hint" id="ofQrHint">Jika dikosongkan, nota gambar &amp; cetak otomatis menggunakan <strong>QRIS Standar</strong> dari menu Pengaturan.</div>
                   </div>
                 </div>
               </div>
@@ -1719,7 +1725,9 @@ window.AdminPages = (function () {
     const qrPrevEl = document.getElementById('ofQrPreview');
     function syncQrPrev() {
       const v = qrUrlEl.value.trim();
-      qrPrevEl.src = v;
+      delete qrPrevEl.dataset.imgTry;
+      qrPrevEl.dataset.origSrc = v;
+      qrPrevEl.src = window.UI.imgUrl(v);
       qrPrevEl.classList.toggle('hidden', !v);
     }
     qrUrlEl.oninput = syncQrPrev;
@@ -2171,22 +2179,134 @@ window.AdminPages = (function () {
   }
 
   // ==========================================================================
-  // 9. NOTA & INVOICE (FORMAT TERPADU: PRATINJAU = PNG = PDF = CETAK)
+  // 9. NOTA & INVOICE (SEARCHABLE ORDER DROPDOWN + UNDUH GAMBAR + CETAK)
   // ==========================================================================
   function renderInvoices(preselectId) {
     const main = document.getElementById('adminMain');
     const orders = eventOrders();
-    const selId = preselectId || (orders[0] && orders[0].ID_Order) || '';
+    let selId = preselectId || (orders[0] && orders[0].ID_Order) || '';
+
+    function formatOrderChoiceLabel(o) {
+      if (!o) return '-- Pilih pesanan --';
+      return `${o.ID_Order} — ${memberById(o.ID_Member).Nama} (${window.UI.rp(o.Total_Bayar)})`;
+    }
+
+    const initialOrder = orders.find(o => o.ID_Order === selId) || orders[0] || null;
+    selId = initialOrder ? initialOrder.ID_Order : '';
 
     main.innerHTML = `
       <div class="page-head">
-        <div><h1 class="h-serif">Nota &amp; Invoice Jastip</h1><p>Salin teks WhatsApp, unduh <strong>PDF</strong>, unduh <strong>Gambar (PNG)</strong>, atau <strong>Cetak</strong> dengan format seragam sesuai pratinjau.</p></div>
-        <select id="invOrderSelect" name="invOrderSelect" aria-label="Pilih pesanan untuk nota" class="select inv-order-select">
-          ${orders.map(o => `<option value="${window.UI.esc(o.ID_Order)}" ${o.ID_Order === selId ? 'selected' : ''}>${window.UI.esc(o.ID_Order)} — ${window.UI.esc(memberById(o.ID_Member).Nama)} (${window.UI.rp(o.Total_Bayar)})</option>`).join('')}
-        </select>
+        <div>
+          <h1 class="h-serif">Nota &amp; Invoice Jastip</h1>
+          <p>Salin teks WhatsApp, unduh <strong>Gambar</strong>, atau <strong>Cetak</strong> dengan format seragam sesuai pratinjau.</p>
+        </div>
+        <div class="cat-combo inv-order-combo" id="invOrderCombo">
+          <button type="button" class="cat-combo-trigger" id="invOrderTrigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Pilih pesanan untuk nota">
+            <span class="cat-combo-label ${initialOrder ? '' : 'placeholder'}" id="invOrderLabel">${window.UI.esc(formatOrderChoiceLabel(initialOrder))}</span>
+            <svg class="cat-combo-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="cat-combo-panel hidden" id="invOrderPanel" role="listbox">
+            <div class="cat-combo-search-wrap">
+              <input type="search" id="invOrderSearch" name="invOrderSearch" aria-label="Cari nomor pesanan, nama member, atau Instagram" class="cat-combo-search" placeholder="Cari ID pesanan, nama member, @ig, status..." autocomplete="off" />
+              <div class="cat-combo-meta" id="invOrderMeta"></div>
+            </div>
+            <div class="cat-combo-list" id="invOrderList"></div>
+          </div>
+        </div>
       </div>
       <div id="invoiceContentArea"></div>
     `;
+
+    const invComboWrap = document.getElementById('invOrderCombo');
+    const invComboTrigger = document.getElementById('invOrderTrigger');
+    const invComboLabel = document.getElementById('invOrderLabel');
+    const invComboPanel = document.getElementById('invOrderPanel');
+    const invComboSearch = document.getElementById('invOrderSearch');
+    const invComboList = document.getElementById('invOrderList');
+    const invComboMeta = document.getElementById('invOrderMeta');
+
+    function closeInvCombo() {
+      invComboWrap.classList.remove('open');
+      invComboPanel.classList.add('hidden');
+      invComboTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function openInvCombo() {
+      invComboWrap.classList.add('open');
+      invComboPanel.classList.remove('hidden');
+      invComboTrigger.setAttribute('aria-expanded', 'true');
+      renderInvOrderOptions();
+      setTimeout(() => invComboSearch.focus(), 10);
+    }
+
+    function renderInvOrderOptions() {
+      const q = (invComboSearch.value || '').trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        if (!q) return true;
+        const m = memberById(o.ID_Member);
+        return String(o.ID_Order || '').toLowerCase().includes(q)
+          || String(m.Nama || '').toLowerCase().includes(q)
+          || String(m.Instagram || '').toLowerCase().includes(q)
+          || String(m.No_WhatsApp || '').toLowerCase().includes(q)
+          || String(o.Status_Bayar || '').toLowerCase().includes(q);
+      });
+
+      invComboMeta.textContent = q
+        ? `Ditemukan ${filtered.length} dari ${orders.length} pesanan`
+        : `${orders.length} pesanan tersedia pada event ini`;
+
+      if (!filtered.length) {
+        invComboList.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:13px;color:var(--text-muted);">Pesanan tidak ditemukan. Coba kata kunci lain.</div>`;
+        return;
+      }
+
+      invComboList.innerHTML = filtered.map(o => {
+        const m = memberById(o.ID_Member);
+        const isSel = o.ID_Order === selId;
+        const contact = [m.Instagram, m.No_WhatsApp].filter(Boolean).join(' • ');
+        return `
+          <button type="button" class="cat-combo-opt ${isSel ? 'selected' : ''}" data-id="${window.UI.esc(o.ID_Order)}" role="option" aria-selected="${isSel}">
+            <div class="cat-combo-opt-info">
+              <div class="cat-combo-opt-name">${window.UI.esc(m.Nama)}</div>
+              <div class="cat-combo-opt-sub">${window.UI.esc(o.ID_Order)}${contact ? ' &bull; ' + window.UI.esc(contact) : ''}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+              <div class="cat-combo-opt-price tabular">${window.UI.rp(o.Total_Bayar)}</div>
+              ${window.UI.statusBadge(o.Status_Bayar)}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      invComboList.querySelectorAll('.cat-combo-opt').forEach(opt => {
+        opt.onclick = () => {
+          const chosen = orders.find(x => x.ID_Order === opt.dataset.id);
+          if (!chosen) return;
+          selId = chosen.ID_Order;
+          invComboLabel.textContent = formatOrderChoiceLabel(chosen);
+          invComboLabel.classList.remove('placeholder');
+          closeInvCombo();
+          drawInvoice(selId);
+        };
+      });
+    }
+
+    invComboTrigger.onclick = (e) => {
+      e.stopPropagation();
+      if (invComboPanel.classList.contains('hidden')) openInvCombo();
+      else closeInvCombo();
+    };
+    invComboPanel.onclick = (e) => e.stopPropagation();
+    invComboSearch.oninput = window.UI.debounce(renderInvOrderOptions, 100);
+
+    const outsideInvClick = (e) => {
+      if (!document.body.contains(invComboWrap)) {
+        document.removeEventListener('click', outsideInvClick);
+        return;
+      }
+      if (!invComboWrap.contains(e.target)) closeInvCombo();
+    };
+    document.addEventListener('click', outsideInvClick);
 
     async function drawInvoice(id) {
       const area = document.getElementById('invoiceContentArea');
@@ -2200,6 +2320,7 @@ window.AdminPages = (function () {
 
       // Prioritas QR: QR khusus pesanan -> fallback ke QRIS standar Pengaturan
       const rawQrUrl = o.QR_Code_URL || st.QRIS_URL || '';
+      const resolvedQrUrl = rawQrUrl ? window.UI.imgUrl(rawQrUrl) : '';
       const qrLabel = o.QR_Code_URL ? 'QR Pembayaran Khusus' : 'QRIS Pembayaran';
       const memberContact = [m.Instagram, m.No_WhatsApp].filter(Boolean).join(' • ');
 
@@ -2219,40 +2340,39 @@ window.AdminPages = (function () {
             <div class="inv-toolbar-head no-print">
               <h3 class="h-serif" style="font-size:18px;">Pratinjau Faktur (Gold Theme)</h3>
               <div class="inv-actions-row" style="margin-top:0;">
-                <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadPng">Unduh Gambar (.png)</button>
-                <button type="button" class="btn btn-hero btn-sm" id="btnDownloadPdf">Unduh PDF</button>
-                <button type="button" class="btn btn-light btn-sm" id="btnPrintInvoice">Cetak</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadPng">Unduh Gambar</button>
+                <button type="button" class="btn btn-hero btn-sm" id="btnPrintInvoice">Cetak</button>
               </div>
             </div>
 
-            <div class="invoice-paper" id="invoicePaperCapture">
-              <div class="inv-head-row">
-                <div style="min-width:0;">
-                  <div class="brand-script inv-brand-title">${window.UI.esc(st.Nama_Toko)}</div>
-                  <div class="field-hint">${window.UI.esc(st.Tagline)}</div>
+            <div class="inv-preview-viewport">
+              <div class="invoice-paper inv-paper-fixed" id="invoicePaperCapture">
+                <div class="inv-head-row">
+                  <div style="min-width:0;">
+                    <div class="brand-script inv-brand-title">${window.UI.esc(st.Nama_Toko)}</div>
+                    <div class="field-hint">${window.UI.esc(st.Tagline)}</div>
+                  </div>
+                  <div class="inv-head-right">
+                    <strong style="color:var(--primary);">NOTA JASTIP</strong>
+                    <div class="field-hint">${window.UI.esc(o.ID_Order)}</div>
+                    <div style="margin-top:4px;">${window.UI.statusBadge(o.Status_Bayar)}</div>
+                  </div>
                 </div>
-                <div class="inv-head-right">
-                  <strong style="color:var(--primary);">NOTA JASTIP</strong>
-                  <div class="field-hint">${window.UI.esc(o.ID_Order)}</div>
-                  <div style="margin-top:4px;">${window.UI.statusBadge(o.Status_Bayar)}</div>
-                </div>
-              </div>
 
-              <div class="inv-meta-row">
-                <div style="min-width:0;">
-                  <div class="field-hint" style="margin-top:0;">Kepada:</div>
-                  <strong>${window.UI.esc(m.Nama)}</strong>
-                  ${memberContact ? `<div class="inv-meta-sub">${window.UI.esc(memberContact)}</div>` : ''}
+                <div class="inv-meta-row">
+                  <div style="min-width:0;">
+                    <div class="field-hint" style="margin-top:0;">Kepada:</div>
+                    <strong>${window.UI.esc(m.Nama)}</strong>
+                    ${memberContact ? `<div class="inv-meta-sub">${window.UI.esc(memberContact)}</div>` : ''}
+                  </div>
+                  <div class="inv-meta-right">
+                    <div class="field-hint" style="margin-top:0;">Event:</div>
+                    <strong>${window.UI.esc(ev.Nama_Event)}</strong>
+                    <div class="inv-meta-sub">${window.UI.esc(o.Metode_Kirim)}${o.Ekspedisi ? ' (' + window.UI.esc(o.Ekspedisi) + ')' : ''}</div>
+                    ${o.No_Resi ? `<div class="inv-meta-sub">Resi: ${window.UI.esc(o.No_Resi)}</div>` : ''}
+                  </div>
                 </div>
-                <div class="inv-meta-right">
-                  <div class="field-hint" style="margin-top:0;">Event:</div>
-                  <strong>${window.UI.esc(ev.Nama_Event)}</strong>
-                  <div class="inv-meta-sub">${window.UI.esc(o.Metode_Kirim)}${o.Ekspedisi ? ' (' + window.UI.esc(o.Ekspedisi) + ')' : ''}</div>
-                  ${o.No_Resi ? `<div class="inv-meta-sub">Resi: ${window.UI.esc(o.No_Resi)}</div>` : ''}
-                </div>
-              </div>
 
-              <div class="table-wrap inv-table-wrap">
                 <table class="table inv-table">
                   <thead>
                     <tr>
@@ -2273,48 +2393,40 @@ window.AdminPages = (function () {
                     </tr>`).join('')}
                   </tbody>
                 </table>
-              </div>
 
-              <div class="inv-summary-box">
-                <div class="inv-sum-row"><span>Total Barang</span><span class="tabular">${window.UI.rp(o.Total_Harga)}</span></div>
-                <div class="inv-sum-row"><span>Total Fee Jastip</span><span class="tabular">${window.UI.rp(o.Total_Fee)}</span></div>
-                <div class="inv-sum-total"><span>TOTAL BAYAR</span><span class="tabular">${window.UI.rp(o.Total_Bayar)}</span></div>
-              </div>
-
-              <div class="invoice-pay-qr">
-                <div class="inv-pay-info">
-                  <strong style="color:var(--primary-dark);display:block;margin-bottom:4px;">Pembayaran via Transfer / QRIS:</strong>
-                  ${window.UI.esc(st.Rekening_Info)}
+                <div class="inv-summary-box">
+                  <div class="inv-sum-row"><span>Total Barang</span><span class="tabular">${window.UI.rp(o.Total_Harga)}</span></div>
+                  <div class="inv-sum-row"><span>Total Fee Jastip</span><span class="tabular">${window.UI.rp(o.Total_Fee)}</span></div>
+                  <div class="inv-sum-total"><span>TOTAL BAYAR</span><span class="tabular">${window.UI.rp(o.Total_Bayar)}</span></div>
                 </div>
-                ${rawQrUrl ? `
-                  <div class="invoice-qr-box">
-                    <img id="invoiceQrImg" src="${window.UI.esc(rawQrUrl)}" alt="${window.UI.esc(qrLabel)}" referrerpolicy="no-referrer" />
-                    <div class="invoice-qr-label">${window.UI.esc(qrLabel)}</div>
-                  </div>
-                ` : `
-                  <div class="field-hint no-export no-print" style="max-width:150px;text-align:center;">Belum ada QR. Tambah di Edit Pesanan atau QRIS Standar di Pengaturan.</div>
-                `}
-              </div>
 
-              <div class="inv-footer-note">
-                ${window.UI.esc(st.Teks_Penutup)}
+                <div class="invoice-pay-qr">
+                  <div class="inv-pay-info">
+                    <strong style="color:var(--primary-dark);display:block;margin-bottom:4px;">Pembayaran via Transfer / QRIS:</strong>
+                    ${window.UI.esc(st.Rekening_Info)}
+                  </div>
+                  ${resolvedQrUrl ? `
+                    <div class="invoice-qr-box">
+                      <img id="invoiceQrImg" src="${window.UI.esc(resolvedQrUrl)}" alt="${window.UI.esc(qrLabel)}" referrerpolicy="no-referrer" />
+                      <div class="invoice-qr-label">${window.UI.esc(qrLabel)}</div>
+                    </div>
+                  ` : `
+                    <div class="field-hint no-export no-print" style="max-width:150px;text-align:center;">Belum ada QR. Tambah di Edit Pesanan atau QRIS Standar di Pengaturan.</div>
+                  `}
+                </div>
+
+                <div class="inv-footer-note">
+                  ${window.UI.esc(st.Teks_Penutup)}
+                </div>
               </div>
             </div>
+            <div class="inv-scroll-hint mobile-only no-print">Geser ke kanan/bawah untuk melihat seluruh pratinjau faktur.</div>
           </div>
         </div>
       `;
 
-      // Pre-resolve QR image sebagai data URI via Apps Script (bebas CORS untuk preview, PNG & print)
+      // Pre-resolve QR image sebagai data URI via Apps Script (bebas CORS untuk preview, Unduh Gambar & Cetak)
       if (rawQrUrl) {
-        const imgEl = document.getElementById('invoiceQrImg');
-        if (imgEl) {
-          imgEl.onerror = async () => {
-            if (imgEl.dataset.retried) return;
-            imgEl.dataset.retried = '1';
-            const fallbackUri = await window.API.resolveSafeDataUri(rawQrUrl);
-            if (fallbackUri && fallbackUri.startsWith('data:image/')) imgEl.src = fallbackUri;
-          };
-        }
         window.API.resolveSafeDataUri(rawQrUrl).then(safeUri => {
           const img = document.getElementById('invoiceQrImg');
           if (img && safeUri && safeUri.startsWith('data:image/')) img.src = safeUri;
@@ -2328,9 +2440,9 @@ window.AdminPages = (function () {
       if (printBtn) printBtn.onclick = () => window.print();
 
       document.getElementById('btnDownloadPng').onclick = async () => {
-        if (!window.html2canvas) return window.UI.toast('Library PNG sedang dimuat, coba sebentar lagi...', 'warn');
+        if (!window.html2canvas) return window.UI.toast('Library gambar sedang dimuat, coba sebentar lagi...', 'warn');
         const btn = document.getElementById('btnDownloadPng');
-        btn.disabled = true; btn.textContent = 'Membuat PNG...';
+        btn.disabled = true; btn.textContent = 'Membuat Gambar...';
         let host = null;
         try {
           if (rawQrUrl) {
@@ -2340,7 +2452,7 @@ window.AdminPages = (function () {
               if (safeUri) img.src = safeUri;
             }
           }
-          // Render salinan offscreen berlebar tetap 680px agar PNG dari Mobile maupun Desktop 100% identik dengan Pratinjau!
+          // Render salinan offscreen berlebar tetap 680px agar hasil Unduh Gambar dari Mobile & Desktop identik dengan Pratinjau
           const orig = document.getElementById('invoicePaperCapture');
           host = document.createElement('div');
           host.className = 'inv-export-stage';
@@ -2363,37 +2475,17 @@ window.AdminPages = (function () {
           link.download = `Nota_${o.ID_Order}_${m.Nama.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
           link.href = canvas.toDataURL('image/png');
           link.click();
-          window.UI.toast('Gambar Nota (.png) berhasil diunduh!');
+          window.UI.toast('Gambar Nota berhasil diunduh!');
         } catch (err) {
-          window.UI.toast('Gagal membuat PNG: ' + err.message, 'err');
+          window.UI.toast('Gagal membuat gambar: ' + err.message, 'err');
         } finally {
           if (host && host.parentNode) host.parentNode.removeChild(host);
-          btn.disabled = false; btn.textContent = 'Unduh Gambar (.png)';
+          btn.disabled = false; btn.textContent = 'Unduh Gambar';
         }
-      };
-
-      document.getElementById('btnDownloadPdf').onclick = async () => {
-        if (window.API.isDemoMode()) {
-          window.UI.toast('Mode Pratinjau: Gunakan tombol Cetak -> Save as PDF', 'warn');
-          window.print();
-          return;
-        }
-        const btn = document.getElementById('btnDownloadPdf');
-        btn.disabled = true; btn.textContent = 'Membuat PDF...';
-        try {
-          const res = await window.API.post('generateInvoicePdf', { ID_Order: o.ID_Order });
-          const link = document.createElement('a');
-          link.href = 'data:application/pdf;base64,' + res.data.base64Pdf;
-          link.download = res.data.fileName;
-          link.click();
-          window.UI.toast('PDF Nota berhasil diunduh & diarsipkan ke Drive');
-        } catch (err) { window.UI.toast(err.message, 'err'); }
-        finally { btn.disabled = false; btn.textContent = 'Unduh PDF'; }
       };
     }
 
     drawInvoice(selId);
-    document.getElementById('invOrderSelect').onchange = (e) => drawInvoice(e.target.value);
   }
 
   // ==========================================================================
@@ -2650,7 +2742,7 @@ window.AdminPages = (function () {
             <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
               <label class="field-label" for="setFavUrl">Favicon &amp; Logo Website</label>
               <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                <img id="setFavPreview" class="qr-preview-inline" style="width:52px;height:52px;" src="${window.UI.esc(st.Favicon_URL || document.getElementById('appFavicon').href)}" alt="Favicon" />
+                <img id="setFavPreview" class="qr-preview-inline" style="width:52px;height:52px;" src="${window.UI.esc(st.Favicon_URL ? window.UI.imgUrl(st.Favicon_URL) : document.getElementById('appFavicon').href)}" referrerpolicy="no-referrer" alt="Favicon" />
                 <div style="flex:1;min-width:200px;">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input name="Favicon_URL" id="setFavUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.Favicon_URL || '')}" placeholder="Kosongkan untuk ikon jastip bawaan, atau unggah PNG/JPG..." />
@@ -2665,14 +2757,14 @@ window.AdminPages = (function () {
             <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
               <label class="field-label" for="setQrisUrl">Gambar QRIS Standar (Fallback Nota &amp; Invoice)</label>
               <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                <img id="setQrisPreview" class="qr-preview-inline ${st.QRIS_URL ? '' : 'hidden'}" src="${window.UI.esc(st.QRIS_URL || '')}" alt="QRIS Standar" />
+                <img id="setQrisPreview" class="qr-preview-inline ${st.QRIS_URL ? '' : 'hidden'}" src="${window.UI.esc(window.UI.imgUrl(st.QRIS_URL || ''))}" referrerpolicy="no-referrer" alt="QRIS Standar" />
                 <div style="flex:1;min-width:200px;">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input name="QRIS_URL" id="setQrisUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.QRIS_URL || '')}" placeholder="Tempel URL gambar QRIS atau unggah file..." />
                     <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QRIS<input type="file" id="setQrisFile" name="setQrisFile" accept="image/*" hidden /></label>
                     <button type="button" class="btn btn-ghost btn-sm" id="btnClearQris">Hapus</button>
                   </div>
-                  <div class="field-hint" id="setQrisHint">Otomatis dilampirkan pada cetak Nota PDF &amp; PNG bila pesanan tidak memiliki QR Code khusus.</div>
+                  <div class="field-hint" id="setQrisHint">Otomatis dilampirkan pada Nota Gambar &amp; Cetak bila pesanan tidak memiliki QR Code khusus.</div>
                 </div>
               </div>
             </div>
@@ -2687,7 +2779,7 @@ window.AdminPages = (function () {
       const favUrlEl = document.getElementById('setFavUrl');
       const favPrevEl = document.getElementById('setFavPreview');
       document.getElementById('btnResetFav').onclick = () => { favUrlEl.value = ''; favPrevEl.src = window.App.DEFAULT_FAVICON; };
-      favUrlEl.oninput = () => { favPrevEl.src = favUrlEl.value.trim() || window.App.DEFAULT_FAVICON; };
+      favUrlEl.oninput = () => { delete favPrevEl.dataset.imgTry; favPrevEl.src = favUrlEl.value.trim() ? window.UI.imgUrl(favUrlEl.value.trim()) : window.App.DEFAULT_FAVICON; };
       document.getElementById('setFavFile').onchange = async (e) => {
         const file = e.target.files[0]; if (!file) return;
         document.getElementById('setFavHint').textContent = 'Mengunggah logo/favicon...';
@@ -2699,14 +2791,14 @@ window.AdminPages = (function () {
             favUrlEl.dataset.tempUrl = up.data.url;
             favUrlEl.value = up.data.url;
           }
-          favPrevEl.src = favUrlEl.value;
+          delete favPrevEl.dataset.imgTry; favPrevEl.src = window.UI.imgUrl(favUrlEl.value);
           document.getElementById('setFavHint').textContent = 'Logo siap! Klik Simpan Pengaturan untuk menerapkan.';
         } catch (err) { document.getElementById('setFavHint').textContent = 'Gagal unggah: ' + err.message; }
       };
 
       const qrisUrlEl = document.getElementById('setQrisUrl');
       const qrisPrevEl = document.getElementById('setQrisPreview');
-      const syncQris = () => { const v = qrisUrlEl.value.trim(); qrisPrevEl.src = v; qrisPrevEl.classList.toggle('hidden', !v); };
+      const syncQris = () => { const v = qrisUrlEl.value.trim(); delete qrisPrevEl.dataset.imgTry; qrisPrevEl.dataset.origSrc = v; qrisPrevEl.src = window.UI.imgUrl(v); qrisPrevEl.classList.toggle('hidden', !v); };
       qrisUrlEl.oninput = syncQris;
       document.getElementById('btnClearQris').onclick = () => { qrisUrlEl.value = ''; syncQris(); };
       document.getElementById('setQrisFile').onchange = async (e) => {

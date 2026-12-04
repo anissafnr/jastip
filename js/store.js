@@ -75,7 +75,7 @@ window.Store = (function () {
     ]
   };
 
-  const LEGACY_STORAGE_KEYS = ['jastip_adm_cache_v1', 'jastip_adm_cache_v2', 'jastip_pub_cache_v1', 'jastip_pub_cache_v2'];
+  const LEGACY_STORAGE_KEYS = ['jastip_adm_cache_v1', 'jastip_adm_cache_v2', 'jastip_pub_cache_v1', 'jastip_pub_cache_v2', 'jastip_pub_cache_v6'];
 
   function purgeLegacyPlaintextCaches() {
     try { LEGACY_STORAGE_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}
