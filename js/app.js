@@ -85,6 +85,7 @@ window.App = (function () {
     applyBranding();
 
     if (route === 'katalog' || route === 'keunggulan') {
+      if (window.PublicPages.unmountLogin) window.PublicPages.unmountLogin();
       pubShell.classList.remove('hidden');
       loginShell.classList.add('hidden');
       adminShell.classList.add('hidden');
@@ -115,6 +116,7 @@ window.App = (function () {
       return;
     }
 
+    if (window.PublicPages.unmountLogin) window.PublicPages.unmountLogin();
     pubShell.classList.add('hidden');
     loginShell.classList.add('hidden');
     adminShell.classList.remove('hidden');
@@ -206,7 +208,11 @@ window.App = (function () {
       try {
         if (window.API.hasValidSession()) await window.Store.refreshAdmin();
         else await window.Store.refreshPublic();
-        routeNow();
+        if (parseRoute().route === 'login' && !window.API.hasValidSession()) {
+          if (window.PublicPages.syncTurnstileIfOpen) window.PublicPages.syncTurnstileIfOpen();
+        } else {
+          routeNow();
+        }
       } catch (e) { console.warn('Background sync skipped:', e.message); }
     }
   }

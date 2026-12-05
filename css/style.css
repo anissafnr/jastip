@@ -1541,3 +1541,119 @@ body.has-floating-cart .toast-container {
     max-width: 700px !important;
   }
 }
+
+
+/* ==========================================================================
+   V8.1: FEE TIERING HORIZONTAL SCROLL, EVENT/TRIP MOBILE ALIGNMENT &
+         ADAPTIVE FAVICON / QRIS UPLOAD LAYOUT
+   ========================================================================== */
+
+/* 1. Tiering Fee — Scroll horizontal rapi saat jendela dipersempit (> 768px) */
+.fee-tier-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+.fee-tier-list {
+  min-width: 580px;
+}
+.fee-tier-head,
+.fee-tier-row {
+  grid-template-columns: minmax(150px, 1.5fr) minmax(92px, 1fr) minmax(92px, 1fr) minmax(108px, 1fr) minmax(88px, 0.85fr);
+}
+@media (max-width: 768px) {
+  .fee-tier-scroll {
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+  .fee-tier-list {
+    min-width: 0;
+  }
+  .fee-tier-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 2. Menu Event / Trip Mobile — Sejajarkan penuh kartu KPI dengan toolbar & tabel */
+.kpi-grid-3,
+.kpi-card-w05,
+.kpi-w05-top,
+.kpi-live-pill,
+.ev-toolbar-card {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.kpi-w05-top > div:first-child {
+  min-width: 0;
+}
+.kpi-live-pill {
+  flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+  .kpi-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 820px) {
+  .kpi-card-w05 {
+    padding: 16px;
+  }
+  .kpi-live-pill {
+    gap: 4px 10px;
+  }
+}
+
+/* 3. Pengaturan (Favicon & QRIS) & Form Pesanan (QR) — Input URL lebar penuh adaptif */
+.media-upload-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+}
+.media-upload-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.media-preview-fav {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.media-upload-row .qr-preview-inline {
+  flex-shrink: 0;
+}
+.media-upload-body {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.media-url-input {
+  width: 100%;
+  min-height: 40px;
+  font-size: 13.5px;
+}
+.media-upload-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .media-upload-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .media-upload-row .qr-preview-inline {
+    align-self: flex-start;
+  }
+  .media-upload-actions .btn {
+    flex: 1 1 auto;
+  }
+}

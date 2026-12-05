@@ -327,41 +327,105 @@ window.PublicPages = (function () {
 
   let turnstileWidgetId = null;
   let turnstileToken = '';
+  let turnstileMountedKey = '';
+  let turnstilePendingKey = '';
+  let loginMounted = false;
+
+  function destroyTurnstileWidget() {
+    if (turnstileWidgetId !== null && window.turnstile && typeof window.turnstile.remove === 'function') {
+      try { window.turnstile.remove(turnstileWidgetId); } catch (_) {}
+    }
+    turnstileWidgetId = null;
+    turnstileToken = '';
+    turnstileMountedKey = '';
+    turnstilePendingKey = '';
+  }
+
+  function unmountLogin() {
+    destroyTurnstileWidget();
+    loginMounted = false;
+    const shell = document.getElementById('loginShell');
+    if (shell) shell.innerHTML = '';
+  }
 
   function loadAndMountTurnstile(siteKey) {
     const mount = document.getElementById('turnstileMount');
     if (!mount || !siteKey) return;
+    // Jangan pasang ulang widget jika sudah aktif dengan siteKey yang sama
+    if (turnstileWidgetId !== null && turnstileMountedKey === siteKey && mount.childElementCount > 0) {
+      return;
+    }
     mount.classList.remove('hidden');
-    turnstileToken = '';
+    turnstilePendingKey = siteKey;
 
     const renderWidget = () => {
-      if (!window.turnstile || !document.getElementById('turnstileMount')) return;
-      mount.innerHTML = '';
-      turnstileWidgetId = window.turnstile.render(mount, {
+      const currentMount = document.getElementById('turnstileMount');
+      if (!window.turnstile || !currentMount || !loginMounted || turnstilePendingKey !== siteKey) return;
+      if (turnstileWidgetId !== null) {
+        try { window.turnstile.remove(turnstileWidgetId); } catch (_) {}
+        turnstileWidgetId = null;
+      }
+      currentMount.innerHTML = '';
+      turnstileToken = '';
+      turnstileMountedKey = siteKey;
+      turnstileWidgetId = window.turnstile.render(currentMount, {
         sitekey: siteKey,
         theme: 'light',
-        callback: (tok) => { turnstileToken = tok; },
+        retry: 'auto',
+        'refresh-expired': 'auto',
+        callback: (tok) => {
+          turnstileToken = tok;
+          const errBox = document.getElementById('loginErrorBox');
+          if (errBox && errBox.dataset.tsErr === '1') {
+            errBox.classList.add('hidden');
+            delete errBox.dataset.tsErr;
+          }
+        },
         'expired-callback': () => { turnstileToken = ''; },
-        'error-callback': () => { turnstileToken = ''; }
+        'error-callback': (code) => {
+          turnstileToken = '';
+          const errBox = document.getElementById('loginErrorBox');
+          if (errBox && loginMounted) {
+            errBox.dataset.tsErr = '1';
+            errBox.textContent = 'Verifikasi Cloudflare gagal dimuat (' + (code || 'koneksi terputus') + '). Periksa koneksi internet lalu muat ulang halaman.';
+            errBox.classList.remove('hidden');
+          }
+        }
       });
     };
 
     if (window.turnstile) { renderWidget(); return; }
-    if (!document.getElementById('cfTurnstileScript')) {
-      const s = document.createElement('script');
+    let s = document.getElementById('cfTurnstileScript');
+    if (!s) {
+      s = document.createElement('script');
       s.id = 'cfTurnstileScript';
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       s.async = true; s.defer = true;
-      s.onload = renderWidget;
+      s.addEventListener('load', renderWidget, { once: true });
       document.head.appendChild(s);
+    } else {
+      s.addEventListener('load', renderWidget, { once: true });
+    }
+  }
+
+  function syncTurnstileIfOpen() {
+    if (!loginMounted) return;
+    const cfg = window.appState && window.appState.authConfig;
+    if (cfg && cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+      loadAndMountTurnstile(cfg.turnstileSiteKey);
     }
   }
 
   function renderLogin() {
     const shell = document.getElementById('loginShell');
+    // Hindari re-render destruktif bila form login sudah tampil di DOM
+    if (loginMounted && document.getElementById('adminLoginForm')) {
+      syncTurnstileIfOpen();
+      return;
+    }
+    destroyTurnstileWidget();
+    loginMounted = true;
     const loginRenderedAt = Date.now();
-    turnstileToken = '';
-    turnstileWidgetId = null;
 
     shell.innerHTML = `
       <div class="login-card">
@@ -404,7 +468,7 @@ window.PublicPages = (function () {
       window.API.post('getAuthConfig', {}).then(res => {
         if (res && res.data) {
           window.appState.authConfig = res.data;
-          if (res.data.turnstileEnabled && res.data.turnstileSiteKey) {
+          if (loginMounted && res.data.turnstileEnabled && res.data.turnstileSiteKey) {
             loadAndMountTurnstile(res.data.turnstileSiteKey);
           }
         }
@@ -451,6 +515,7 @@ window.PublicPages = (function () {
           hp_website: hpVal,
           cfToken: turnstileToken
         });
+        unmountLogin();
         window.API.setToken(res.token);
         window.appState.currentAdmin = res.admin;
         window.UI.toast(res.message || 'Login berhasil');
@@ -468,5 +533,5 @@ window.PublicPages = (function () {
     };
   }
 
-  return { renderCatalog, renderLogin, updateCartBars, openCartModal };
+  return { renderCatalog, renderLogin, unmountLogin, syncTurnstileIfOpen, updateCartBars, openCartModal };
 })();

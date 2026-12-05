@@ -1688,15 +1688,15 @@ window.AdminPages = (function () {
               <div><label class="field-label" for="ofResi">No. Resi</label><input id="ofResi" name="ofResi" class="input" value="${window.UI.esc(draft.No_Resi)}" /></div>
               <div class="form-full"><label class="field-label" for="ofNote">Catatan Pesanan</label><input id="ofNote" name="ofNote" class="input" value="${window.UI.esc(draft.Catatan)}" /></div>
 
-              <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+              <div class="form-full card-ivory media-upload-card">
                 <label class="field-label" for="ofQrUrl">QR Code Pembayaran Khusus Pesanan Ini (Opsional)</label>
-                <div class="of-qr-row">
+                <div class="media-upload-row">
                   <img id="ofQrPreview" class="qr-preview-inline ${draft.QR_Code_URL ? '' : 'hidden'}" src="${window.UI.esc(window.UI.imgUrl(draft.QR_Code_URL))}" referrerpolicy="no-referrer" alt="Preview QR" />
-                  <div style="flex:1;min-width:0;width:100%;">
-                    <div class="of-qr-controls">
-                      <input id="ofQrUrl" name="ofQrUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
+                  <div class="media-upload-body">
+                    <input id="ofQrUrl" name="ofQrUrl" class="input media-url-input" value="${window.UI.esc(draft.QR_Code_URL)}" placeholder="Tempel URL gambar QR atau unggah..." />
+                    <div class="media-upload-actions">
                       <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QR<input type="file" id="ofQrFile" name="ofQrFile" accept="image/*" hidden /></label>
-                      <button type="button" class="btn btn-ghost btn-sm" id="btnClearOrderQr">Hapus</button>
+                      <button type="button" class="btn btn-light btn-sm" id="btnClearOrderQr">Hapus</button>
                     </div>
                     <div class="field-hint" id="ofQrHint">Jika dikosongkan, nota gambar &amp; cetak otomatis menggunakan <strong>QRIS Standar</strong> dari menu Pengaturan.</div>
                   </div>
@@ -2511,6 +2511,7 @@ window.AdminPages = (function () {
           <div class="card">
             <h3 class="h-serif" style="font-size:18px;margin-bottom:4px;">Tiering Fee Berdasarkan Harga Barang</h3>
             <p class="field-hint" style="margin:0 0 14px;">Atur rentang harga barang (isi <strong>0</strong> pada Max untuk tanpa batas) dan nilai komisi jastip.</p>
+            <div class="fee-tier-scroll">
             <div class="fee-tier-list">
               <div class="fee-tier-head" aria-hidden="true">
                 <span>Label Rentang</span>
@@ -2546,6 +2547,7 @@ window.AdminPages = (function () {
                   </div>
                 </div>
               `).join('')}
+            </div>
             </div>
           </div>
 
@@ -2739,30 +2741,30 @@ window.AdminPages = (function () {
             <div><label class="field-label" for="setWhatsApp">WhatsApp Utama</label><input id="setWhatsApp" name="WhatsApp" class="input" value="${window.UI.esc(st.WhatsApp)}" /></div>
             <div class="form-full"><label class="field-label" for="setAlamat">Alamat Hub Pengiriman</label><input id="setAlamat" name="Alamat" class="input" value="${window.UI.esc(st.Alamat)}" /></div>
 
-            <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+            <div class="form-full card-ivory media-upload-card">
               <label class="field-label" for="setFavUrl">Favicon &amp; Logo Website</label>
-              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                <img id="setFavPreview" class="qr-preview-inline" style="width:52px;height:52px;" src="${window.UI.esc(st.Favicon_URL ? window.UI.imgUrl(st.Favicon_URL) : document.getElementById('appFavicon').href)}" referrerpolicy="no-referrer" alt="Favicon" />
-                <div style="flex:1;min-width:200px;">
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input name="Favicon_URL" id="setFavUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.Favicon_URL || '')}" placeholder="Kosongkan untuk ikon jastip bawaan, atau unggah PNG/JPG..." />
+              <div class="media-upload-row">
+                <img id="setFavPreview" class="qr-preview-inline media-preview-fav" src="${window.UI.esc(st.Favicon_URL ? window.UI.imgUrl(st.Favicon_URL) : document.getElementById('appFavicon').href)}" referrerpolicy="no-referrer" alt="Favicon" />
+                <div class="media-upload-body">
+                  <input name="Favicon_URL" id="setFavUrl" class="input media-url-input" value="${window.UI.esc(st.Favicon_URL || '')}" placeholder="Kosongkan untuk ikon jastip bawaan, atau unggah PNG/JPG..." />
+                  <div class="media-upload-actions">
                     <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah Logo<input type="file" id="setFavFile" name="setFavFile" accept="image/*" hidden /></label>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btnResetFav">Default</button>
+                    <button type="button" class="btn btn-light btn-sm" id="btnResetFav">Default</button>
                   </div>
                   <div class="field-hint" id="setFavHint">Tampil sebagai Favicon tab browser dan logo mini di header katalog publik.</div>
                 </div>
               </div>
             </div>
 
-            <div class="form-full card-ivory" style="padding:14px;border-radius:14px;border:1px solid var(--border);">
+            <div class="form-full card-ivory media-upload-card">
               <label class="field-label" for="setQrisUrl">Gambar QRIS Standar (Fallback Nota &amp; Invoice)</label>
-              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+              <div class="media-upload-row">
                 <img id="setQrisPreview" class="qr-preview-inline ${st.QRIS_URL ? '' : 'hidden'}" src="${window.UI.esc(window.UI.imgUrl(st.QRIS_URL || ''))}" referrerpolicy="no-referrer" alt="QRIS Standar" />
-                <div style="flex:1;min-width:200px;">
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input name="QRIS_URL" id="setQrisUrl" class="input" style="flex:1;min-height:38px;" value="${window.UI.esc(st.QRIS_URL || '')}" placeholder="Tempel URL gambar QRIS atau unggah file..." />
+                <div class="media-upload-body">
+                  <input name="QRIS_URL" id="setQrisUrl" class="input media-url-input" value="${window.UI.esc(st.QRIS_URL || '')}" placeholder="Tempel URL gambar QRIS atau unggah file..." />
+                  <div class="media-upload-actions">
                     <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Unggah QRIS<input type="file" id="setQrisFile" name="setQrisFile" accept="image/*" hidden /></label>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btnClearQris">Hapus</button>
+                    <button type="button" class="btn btn-light btn-sm" id="btnClearQris">Hapus</button>
                   </div>
                   <div class="field-hint" id="setQrisHint">Otomatis dilampirkan pada Nota Gambar &amp; Cetak bila pesanan tidak memiliki QR Code khusus.</div>
                 </div>
